@@ -3,9 +3,9 @@
 > Target arsitektur sesuai `docs/PRD.md`: **1 VPC** (2 Public + 2 Private Subnet di 2 AZ) · **2× EC2 (`web-1`, `web-2`)** · **Application Load Balancer (ALB)** · **Amazon RDS for SQL Server Express** · **Amazon S3** (poster event).
 
 > [!WARNING]
-> **Batasan AWS Academy Learner Lab:**
-> - Region wajib **`us-east-1` (N. Virginia)** (atau `us-west-2` sesuai lab).
-> - Jangan membuat IAM Role baru — selalu gunakan **`LabInstanceProfile` / `LabRole`**.
+> **Catatan Region & AWS Learner Lab:**
+> - Region yang dipakai sesuai modul: **`ap-southeast-2` (Asia Pacific — Sydney)** (`ap-southeast-2a` & `ap-southeast-2b`). Pastikan pojok kanan atas AWS Console sudah diset ke **Sydney (`ap-southeast-2`)** sebelum membuat VPC/RDS/EC2/S3/ALB.
+> - Jika menggunakan AWS Academy Learner Lab, jangan membuat IAM Role baru — selalu gunakan **`LabInstanceProfile` / `LabRole`**.
 > - Sesi lab berhenti otomatis setiap ±4 jam (EC2 & RDS ikut stop). **DNS publik ALB tetap sama**, jadi cukup nyalakan lab + Start EC2 & RDS ±30 menit sebelum demo.
 
 ---
@@ -16,7 +16,7 @@
 2. Isi konfigurasi:
    - **Name tag**: `eventra`
    - **IPv4 CIDR block**: `10.0.0.0/16`
-   - **Number of Availability Zones**: `2` (`us-east-1a`, `us-east-1b`)
+   - **Number of Availability Zones**: `2` (`ap-southeast-2a`, `ap-southeast-2b`)
    - **Number of public subnets**: `2`
    - **Number of private subnets**: `2`
    - **NAT gateways**: `None` (hemat & tidak wajib karena EC2 ada di public subnet)
@@ -46,7 +46,7 @@ Buka **EC2 → Security Groups → Create security group** (semua di `eventra-vp
 
 1. Buka **RDS → Subnet groups → Create DB subnet group**:
    - Name: `eventra-db-subnets`, VPC: `eventra-vpc`
-   - Pilih **2 Private Subnets** (`us-east-1a` dan `us-east-1b`).
+   - Pilih **2 Private Subnets** (`ap-southeast-2a` dan `ap-southeast-2b`).
 2. Buka **RDS → Databases → Create database**:
    - Creation method: **Standard create**
    - Engine: **Microsoft SQL Server** → Edition: **SQL Server Express Edition**
@@ -55,7 +55,7 @@ Buka **EC2 → Security Groups → Create security group** (semua di `eventra-vp
    - Master username: `admin` · Master password: *(simpan baik-baik!)*
    - Instance class: `db.t3.micro` · Storage: `20 GiB gp2` (matikan storage autoscaling)
    - Connectivity: VPC `eventra-vpc` · DB subnet group `eventra-db-subnets` · **Public access: No** · VPC security group: **`sg-db`**
-3. Klik **Create database** (±10–15 menit hingga status *Available*). Catat **Endpoint** RDS (contoh: `eventra-db.xxxx.us-east-1.rds.amazonaws.com`).
+3. Klik **Create database** (±10–15 menit hingga status *Available*). Catat **Endpoint** RDS (contoh: `eventra-db.xxxx.ap-southeast-2.rds.amazonaws.com`).
 
 ---
 
@@ -63,7 +63,7 @@ Buka **EC2 → Security Groups → Create security group** (semua di `eventra-vp
 
 1. Buka **S3 → Create bucket**:
    - Bucket name: `eventra-posters-<nama-kelompok>` (unik global, huruf kecil)
-   - Region: `us-east-1`
+   - Region: `ap-southeast-2`
    - Uncheck *Block all public access* (karena poster event bersifat publik untuk dibaca browser).
 2. Di tab **Permissions → Bucket policy**, tempel kebijakan read-only untuk prefix `posters/*`:
 ```json

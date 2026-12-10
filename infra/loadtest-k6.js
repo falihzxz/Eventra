@@ -2,7 +2,7 @@
  * Eventra — k6 Load Test (Demo Load Balancing + Anti-Oversold)
  *
  * Cara menjalankan:
- *   k6 run -e BASE_URL=http://eventra-alb-xxxx.us-east-1.elb.amazonaws.com infra/loadtest-k6.js
+ *   k6 run -e BASE_URL=http://eventra-alb-xxxx.ap-southeast-2.elb.amazonaws.com infra/loadtest-k6.js
  *
  * Opsional (untuk demo war tiket anti-oversold ke event tertentu):
  *   k6 run -e BASE_URL=http://<ALB_DNS> -e EVENT_ID=2 infra/loadtest-k6.js

@@ -445,7 +445,7 @@ export const SERVER_INSTANCES = [
   {
     hostname: 'web-1',
     instanceId: 'i-0a84c92f1e7b3011a',
-    az: 'us-east-1a',
+    az: 'ap-southeast-2a',
     privateIp: '10.0.1.14',
     uptimeSeconds: 14820,
     dbStatus: 'connected',
@@ -458,7 +458,7 @@ export const SERVER_INSTANCES = [
   {
     hostname: 'web-2',
     instanceId: 'i-0f42d81a9c5e7429b',
-    az: 'us-east-1b',
+    az: 'ap-southeast-2b',
     privateIp: '10.0.2.21',
     uptimeSeconds: 14795,
     dbStatus: 'connected',

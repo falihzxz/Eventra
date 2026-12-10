@@ -24,7 +24,7 @@ const upload = multer({
 });
 
 const s3Client = new S3Client({
-  region: process.env.AWS_REGION || 'us-east-1',
+  region: process.env.AWS_REGION || 'ap-southeast-2',
 });
 
 // POST /api/uploads/poster
@@ -53,7 +53,7 @@ router.post(
             ContentType: req.file.mimetype,
           })
         );
-        const region = process.env.AWS_REGION || 'us-east-1';
+        const region = process.env.AWS_REGION || 'ap-southeast-2';
         const url = `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
         return res.status(201).json({ url, storage: 's3', key });
       }
