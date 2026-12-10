@@ -1,0 +1,58 @@
+/** @type {import('tailwindcss').Config} — token Adora (docs/DESIGN.md) */
+export default {
+  content: ['./index.html', './src/**/*.{js,jsx}'],
+  theme: {
+    screens: {
+      xs: '400px',
+      sm: '640px',
+      md: '768px',
+      lg: '1024px',
+      xl: '1280px',
+    },
+    extend: {
+      colors: {
+        violet: '#592eff',
+        plum: '#21164c',
+        charcoal: '#353241',
+        slate: '#5f5f69',
+        pearl: '#e0e0db',
+        concrete: '#eeeeee',
+        sky: '#bcf2ff',
+        lime: '#dfff9d',
+        candy: '#ffaae6',
+        cyan: '#2ed6ff',
+        limepop: '#a2ea13',
+        magenta: '#f843c2',
+        danger: '#e5484d',
+        warning: '#f5a524',
+      },
+      borderRadius: {
+        btn: '8px',
+        input: '12px',
+        card: '40px',
+        'card-sm': '28px',
+        frame: '64px',
+        pill: '200px',
+      },
+      letterSpacing: { tight2: '-0.02em' },
+      fontFamily: {
+        display: ['"General Sans"', '"Plus Jakarta Sans"', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        caption: ['14px', { lineHeight: '1.6' }],
+        'body-sm': ['16px', { lineHeight: '1.6' }],
+        body: ['18px', { lineHeight: '1.6' }],
+        sub: ['20px', { lineHeight: '1.6' }],
+        'h-sm': ['32px', { lineHeight: '1.1' }],
+        h: ['38px', { lineHeight: '1.1' }],
+        'h-lg': ['58px', { lineHeight: '1.1' }],
+        display: ['68px', { lineHeight: '1.1' }],
+      },
+      maxWidth: { page: '1200px' },
+      boxShadow: { none: 'none' },
+    },
+  },
+  plugins: [],
+};
