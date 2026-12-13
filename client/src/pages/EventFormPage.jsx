@@ -21,7 +21,7 @@ export default function EventFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
-  const { events, categories, createEvent, updateEvent } = useApp();
+  const { events, categories, createEvent, updateEvent, uploadPoster } = useApp();
 
   const existing = isEdit ? events.find((e) => e.id === Number(id)) : null;
 
@@ -37,18 +37,21 @@ export default function EventFormPage() {
   const [status, setStatus] = useState(existing?.status || 'published');
   const [posterTheme, setPosterTheme] = useState(existing?.poster_theme || 'cloud-mesh');
   const [posterPreview, setPosterPreview] = useState(existing?.poster_url || '');
+  const [posterFile, setPosterFile] = useState(null);
   const [description, setDescription] = useState(existing?.description || '');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const handlePosterFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setPosterFile(file);
     const reader = new FileReader();
     reader.onload = () => setPosterPreview(String(reader.result || ''));
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     if (!title.trim() || !location.trim() || !description.trim()) {
@@ -60,26 +63,38 @@ export default function EventFormPage() {
       return;
     }
 
-    const payload = {
-      title,
-      category_id: Number(categoryId),
-      location,
-      start_at: `${startAt}:00+07:00`,
-      end_at: `${endAt}:00+07:00`,
-      reg_close_at: `${regCloseAt}:00+07:00`,
-      quota: Number(quota),
-      status,
-      poster_theme: posterTheme,
-      poster_url: posterPreview,
-      description,
-    };
+    setSubmitting(true);
+    try {
+      let finalPosterUrl = existing?.poster_url || '';
+      if (posterFile) {
+        finalPosterUrl = await uploadPoster(posterFile);
+      }
 
-    if (isEdit && existing) {
-      updateEvent(existing.id, payload);
-    } else {
-      createEvent(payload);
+      const payload = {
+        title,
+        category_id: Number(categoryId),
+        location,
+        start_at: `${startAt}:00+07:00`,
+        end_at: `${endAt}:00+07:00`,
+        reg_close_at: `${regCloseAt}:00+07:00`,
+        quota: Number(quota),
+        status,
+        poster_theme: posterTheme,
+        poster_url: finalPosterUrl,
+        description,
+      };
+
+      if (isEdit && existing) {
+        await updateEvent(existing.id, payload);
+      } else {
+        await createEvent(payload);
+      }
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err?.message || 'Gagal menyimpan event. Pastikan semua kolom valid.');
+    } finally {
+      setSubmitting(false);
     }
-    navigate('/dashboard');
   };
 
   return (
@@ -294,8 +309,12 @@ export default function EventFormPage() {
 
             <div className="pt-4 border-t border-pearl flex flex-wrap items-center justify-end gap-3">
               <GhostButton to="/dashboard">Batal</GhostButton>
-              <PrimaryButton type="submit" className="px-6">
-                {isEdit ? 'Simpan Perubahan' : 'Publikasikan Event'}
+              <PrimaryButton type="submit" disabled={submitting} className="px-6">
+                {submitting
+                  ? 'Menyimpan...'
+                  : isEdit
+                    ? 'Simpan Perubahan'
+                    : 'Publikasikan Event'}
               </PrimaryButton>
             </div>
           </form>

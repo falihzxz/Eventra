@@ -24,9 +24,9 @@ IF NOT EXISTS (SELECT 1 FROM dbo.ORGANIZATIONS WHERE slug = 'ukm-cloud-dev')
 -- 3. Demo Users (bcrypt hash of "password123")
 IF NOT EXISTS (SELECT 1 FROM dbo.USERS WHERE email = 'nadia@kampus.ac.id')
   INSERT INTO dbo.USERS (name, email, password_hash, nim, role) VALUES
-    (N'Nadia Putri', 'nadia@kampus.ac.id', '$2b$10$wH8r8q8v6nG3Z6sJ4jY1Ue1o2cX5zZ9V2P9rZ6J8J5J6J7J8J9J0e', '2301841021', 'student'),
-    (N'Raka Pratama', 'raka@ukm-tech.ac.id', '$2b$10$wH8r8q8v6nG3Z6sJ4jY1Ue1o2cX5zZ9V2P9rZ6J8J5J6J7J8J9J0e', '2201729044', 'organizer'),
-    (N'Sinta Maharani', 'admin@eventra.ac.id', '$2b$10$wH8r8q8v6nG3Z6sJ4jY1Ue1o2cX5zZ9V2P9rZ6J8J5J6J7J8J9J0e', '2101500001', 'admin');
+    (N'Nadia Putri', 'nadia@kampus.ac.id', '$2b$10$XG4nQoTDVPm8Bbr1GUMfjezLKu/bNoApamwHuXf9h.s5363uYpq7m', '2301841021', 'student'),
+    (N'Raka Pratama', 'raka@ukm-tech.ac.id', '$2b$10$XG4nQoTDVPm8Bbr1GUMfjezLKu/bNoApamwHuXf9h.s5363uYpq7m', '2201729044', 'organizer'),
+    (N'Sinta Maharani', 'admin@eventra.ac.id', '$2b$10$XG4nQoTDVPm8Bbr1GUMfjezLKu/bNoApamwHuXf9h.s5363uYpq7m', '2101500001', 'admin');
 
 -- Link Raka to UKM Cloud & Dev
 IF NOT EXISTS (SELECT 1 FROM dbo.ORG_MEMBERS)

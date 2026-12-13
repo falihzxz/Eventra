@@ -37,7 +37,7 @@ export function AppProvider({ children }) {
   const [events, setEvents] = useState(INITIAL_EVENTS);
   const [users, setUsers] = useState(INITIAL_USERS);
   const [registrations, setRegistrations] = useState(INITIAL_REGISTRATIONS);
-  const [currentUser, setCurrentUser] = useState(INITIAL_USERS[0]);
+  const [currentUser, setCurrentUser] = useState(null);
   const [serverIndex, setServerIndex] = useState(0);
   const [instances, setInstances] = useState(SERVER_INSTANCES);
   const [liveServer, setLiveServer] = useState(null);
@@ -85,10 +85,13 @@ export function AppProvider({ children }) {
           setLiveServer(status);
           setDataMode('api');
           syncLiveData();
+        } else {
+          setCurrentUser(INITIAL_USERS[0]);
         }
       })
       .catch(() => {
         // Backend belum aktif — lanjutkan dengan mock.js
+        setCurrentUser(INITIAL_USERS[0]);
       });
   }, [syncLiveData]);
 
@@ -221,14 +224,69 @@ export function AppProvider({ children }) {
   const logout = async () => {
     if (dataMode === 'api') {
       await apiRequest('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      setRegistrations([]);
     }
     setCurrentUser(null);
   };
 
-  const switchDemoRole = (role) => {
+  const switchDemoRole = async (role) => {
+    if (dataMode === 'api') {
+      try {
+        const res = await apiRequest('/api/auth/demo-switch', {
+          method: 'POST',
+          body: { role },
+        });
+        setCurrentUser(res.user);
+        await syncLiveData();
+        return { ok: true, user: res.user };
+      } catch (err) {
+        return { ok: false, message: err.message };
+      }
+    }
     const target = users.find((u) => u.role === role);
-    if (target) setCurrentUser(target);
+    if (target) {
+      setCurrentUser(target);
+      return { ok: true, user: target };
+    }
+    return { ok: false, message: 'Role demo tidak ditemukan.' };
   };
+
+  const uploadPoster = async (file) => {
+    if (!file) return '';
+    if (dataMode === 'api') {
+      const formData = new FormData();
+      formData.append('poster', file);
+      const res = await apiRequest('/api/uploads/poster', {
+        method: 'POST',
+        body: formData,
+      });
+      return res.url || '';
+    }
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const fetchEventParticipants = useCallback(
+    async (eventId) => {
+      if (dataMode === 'api') {
+        const res = await apiRequest(`/api/events/${eventId}/participants`);
+        return res.participants || [];
+      }
+      return registrations.filter((r) => r.event_id === Number(eventId));
+    },
+    [dataMode, registrations]
+  );
+
+  const fetchAdminStats = useCallback(async () => {
+    if (dataMode === 'api') {
+      return apiRequest('/api/stats/admin');
+    }
+    return null;
+  }, [dataMode]);
 
   // Event Registration
   const registerForEvent = async (eventId) => {
@@ -538,6 +596,9 @@ export function AppProvider({ children }) {
       register,
       logout,
       switchDemoRole,
+      uploadPoster,
+      fetchEventParticipants,
+      fetchAdminStats,
       registerForEvent,
       cancelRegistration,
       createEvent,

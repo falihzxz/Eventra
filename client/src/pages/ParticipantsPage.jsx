@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Download, Search, QrCode, CheckCircle2 } from 'lucide-react';
 import {
@@ -12,25 +12,42 @@ import { useApp } from '../context/AppContext';
 
 export default function ParticipantsPage() {
   const { id } = useParams();
-  const { events, registrations, checkInTicket } = useApp();
+  const { dataMode, events, registrations, checkInTicket, fetchEventParticipants } = useApp();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [apiParticipants, setApiParticipants] = useState([]);
 
   const event = events.find((e) => e.id === Number(id)) || events[0];
 
+  const loadParticipants = useCallback(async () => {
+    if (!event || dataMode !== 'api') return;
+    try {
+      const list = await fetchEventParticipants(event.id);
+      setApiParticipants(list);
+    } catch {
+      setApiParticipants([]);
+    }
+  }, [dataMode, event, fetchEventParticipants]);
+
+  useEffect(() => {
+    loadParticipants();
+  }, [loadParticipants]);
+
   const eventRegs = useMemo(() => {
+    if (!event) return [];
+    if (dataMode === 'api') return apiParticipants;
     return registrations.filter((r) => r.event_id === event.id);
-  }, [registrations, event.id]);
+  }, [dataMode, apiParticipants, registrations, event]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return eventRegs.filter((r) => {
       const matchText =
         !q ||
-        r.user_name.toLowerCase().includes(q) ||
-        r.user_email.toLowerCase().includes(q) ||
-        r.user_nim.toLowerCase().includes(q) ||
-        r.ticket_code.toLowerCase().includes(q);
+        (r.user_name || '').toLowerCase().includes(q) ||
+        (r.user_email || '').toLowerCase().includes(q) ||
+        (r.user_nim || '').toLowerCase().includes(q) ||
+        (r.ticket_code || '').toLowerCase().includes(q);
       const matchStatus =
         statusFilter === 'all' ||
         (statusFilter === 'checkedin' && Boolean(r.checked_in_at)) ||
@@ -39,6 +56,24 @@ export default function ParticipantsPage() {
       return matchText && matchStatus;
     });
   }, [eventRegs, search, statusFilter]);
+
+  const handleManualCheckIn = async (ticketCode) => {
+    if (!event) return;
+    await checkInTicket(event.id, ticketCode);
+    await loadParticipants();
+  };
+
+  if (!event) {
+    return (
+      <div className="px-4 sm:px-6 pt-12">
+        <div className="mx-auto max-w-page">
+          <AdoraCard className="text-center py-14">
+            <p className="text-[16px] text-slate">Memuat data event...</p>
+          </AdoraCard>
+        </div>
+      </div>
+    );
+  }
 
   const checkedInCount = eventRegs.filter((r) => Boolean(r.checked_in_at)).length;
 
@@ -178,7 +213,7 @@ export default function ParticipantsPage() {
                       {!reg.checked_in_at && reg.status === 'registered' ? (
                         <button
                           type="button"
-                          onClick={() => checkInTicket(event.id, reg.ticket_code)}
+                          onClick={() => handleManualCheckIn(reg.ticket_code)}
                           className="inline-flex items-center gap-1.5 rounded-btn border border-pearl bg-white px-3 py-1.5 text-[13px] font-medium text-charcoal hover:border-charcoal"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5 stroke-[1.5]" />

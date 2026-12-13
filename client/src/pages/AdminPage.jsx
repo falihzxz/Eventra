@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Check, X, Plus, Trash2, Users, Building2, Calendar, Tag } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -15,6 +15,7 @@ import { useApp } from '../context/AppContext';
 
 export default function AdminPage() {
   const {
+    dataMode,
     orgs,
     categories,
     users,
@@ -24,10 +25,21 @@ export default function AdminPage() {
     addCategory,
     removeCategory,
     updateUserRole,
+    fetchAdminStats,
   } = useApp();
 
   const [newCatName, setNewCatName] = useState('');
   const [newCatTone, setNewCatTone] = useState('cyan');
+  const [adminStats, setAdminStats] = useState(null);
+
+  useEffect(() => {
+    if (dataMode !== 'api') return;
+    fetchAdminStats()
+      .then((data) => setAdminStats(data))
+      .catch(() => {});
+  }, [dataMode, fetchAdminStats]);
+
+  const totalTickets = adminStats?.summary?.total_registrations ?? registrations.length;
 
   const pendingOrgs = orgs.filter((o) => o.status === 'pending');
 
@@ -77,7 +89,7 @@ export default function AdminPage() {
           <AdoraCard className="!p-6">
             <ShieldCheck className="h-5 w-5 stroke-[1.5] text-charcoal" />
             <p className="mt-4 font-display text-[32px] font-bold text-plum">
-              {registrations.length}
+              {totalTickets}
             </p>
             <p className="text-[14px] text-slate">Total e-tiket diterbitkan</p>
           </AdoraCard>

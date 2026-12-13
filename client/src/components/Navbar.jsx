@@ -24,10 +24,11 @@ export default function Navbar() {
     navigate('/');
   };
 
-  const handleRoleSwitch = (role) => {
-    switchDemoRole(role);
+  const handleRoleSwitch = async (role) => {
     setRoleMenuOpen(false);
     setMobileOpen(false);
+    const res = await switchDemoRole(role);
+    if (res?.ok === false) return;
     if (role === 'organizer') navigate('/dashboard');
     else if (role === 'admin') navigate('/admin');
     else navigate('/me/tickets');

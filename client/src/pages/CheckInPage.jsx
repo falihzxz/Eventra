@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Html5Qrcode } from 'html5-qrcode';
 import {
@@ -16,10 +16,29 @@ import { useApp } from '../context/AppContext';
 
 export default function CheckInPage() {
   const { id } = useParams();
-  const { events, registrations, checkInTicket } = useApp();
+  const { dataMode, events, registrations, checkInTicket, fetchEventParticipants } = useApp();
+  const [apiParticipants, setApiParticipants] = useState([]);
 
   const event = events.find((e) => e.id === Number(id)) || events[0];
-  const eventRegs = registrations.filter((r) => r.event_id === event.id && r.status === 'registered');
+
+  const loadParticipants = useCallback(async () => {
+    if (!event || dataMode !== 'api') return;
+    try {
+      const list = await fetchEventParticipants(event.id);
+      setApiParticipants(list);
+    } catch {
+      setApiParticipants([]);
+    }
+  }, [dataMode, event, fetchEventParticipants]);
+
+  useEffect(() => {
+    loadParticipants();
+  }, [loadParticipants]);
+
+  const sourceRegs = dataMode === 'api' ? apiParticipants : registrations;
+  const eventRegs = event
+    ? sourceRegs.filter((r) => r.event_id === event.id && r.status === 'registered')
+    : [];
   const checkedInCount = eventRegs.filter((r) => Boolean(r.checked_in_at)).length;
 
   const [manualCode, setManualCode] = useState('');
@@ -30,12 +49,16 @@ export default function CheckInPage() {
   const scannerRef = useRef(null);
 
   const processCode = async (code) => {
+    if (!event) return;
     const res = await checkInTicket(event.id, code);
     setResult(res);
     setHistory((prev) => [
       { code: code.trim().toUpperCase(), ...res, at: new Date().toLocaleTimeString('id-ID') },
       ...prev.slice(0, 7),
     ]);
+    if (res?.ok) {
+      await loadParticipants();
+    }
   };
 
   const handleManualSubmit = (e) => {
@@ -89,6 +112,18 @@ export default function CheckInPage() {
 
   // Sample codes for quick testing during Stage 1 review
   const sampleUnchecked = eventRegs.find((r) => !r.checked_in_at);
+
+  if (!event) {
+    return (
+      <div className="px-4 sm:px-6 pt-12">
+        <div className="mx-auto max-w-page">
+          <AdoraCard className="text-center py-14">
+            <p className="text-[16px] text-slate">Memuat data event...</p>
+          </AdoraCard>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="px-4 sm:px-6 pt-8 sm:pt-12 pb-10">

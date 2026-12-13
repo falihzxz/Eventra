@@ -56,8 +56,13 @@ export default function AuthPage({ mode = 'login' }) {
     }
   };
 
-  const quickLogin = (demoRole) => {
-    switchDemoRole(demoRole);
+  const quickLogin = async (demoRole) => {
+    setError('');
+    const res = await switchDemoRole(demoRole);
+    if (res?.ok === false) {
+      setError(res.message || 'Gagal masuk dengan akun demo.');
+      return;
+    }
     if (demoRole === 'organizer') navigate('/dashboard');
     else if (demoRole === 'admin') navigate('/admin');
     else navigate('/me/tickets');
