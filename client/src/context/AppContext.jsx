@@ -121,7 +121,7 @@ export function AppProvider({ children }) {
       }
     };
 
-    const intervalId = setInterval(triggerSync, 5000);
+    const intervalId = setInterval(triggerSync, 3000);
     window.addEventListener('focus', triggerSync);
     document.addEventListener('visibilitychange', triggerSync);
 
@@ -646,6 +646,7 @@ export function AppProvider({ children }) {
       fetchOrgStats,
       fetchAdminStats,
       refreshTickets,
+      syncLiveData,
       registerForEvent,
       cancelRegistration,
       createEvent,

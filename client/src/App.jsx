@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, Navigate } from 'react-router-dom';
-import { AppProvider } from './context/AppContext';
+import { AppProvider, useApp } from './context/AppContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -20,9 +20,13 @@ import StatusPage from './pages/StatusPage';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
+  const { dataMode, syncLiveData } = useApp();
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [pathname]);
+    if (dataMode === 'api') {
+      syncLiveData();
+    }
+  }, [pathname, dataMode, syncLiveData]);
   return null;
 }
 
