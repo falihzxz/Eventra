@@ -26,7 +26,7 @@ export default function Footer() {
             <Link to="/orgs/ukm-cloud-dev" className="hover:text-plum transition-colors">
               Profil UKM
             </Link>
-            {currentUser && currentUser.role !== 'admin' && (
+            {currentUser?.role === 'student' && (
               <Link to="/me/tickets" className="hover:text-plum transition-colors">
                 Tiket Saya
               </Link>

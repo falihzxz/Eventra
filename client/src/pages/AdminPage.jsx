@@ -40,6 +40,7 @@ export default function AdminPage() {
   }, [dataMode, fetchAdminStats]);
 
   const totalTickets = adminStats?.summary?.total_registrations ?? registrations.length;
+  const monthlyChartData = dataMode === 'api' ? adminStats?.monthly || [] : ADMIN_GLOBAL_STATS;
 
   const pendingOrgs = orgs.filter((o) => o.status === 'pending');
 
@@ -174,22 +175,28 @@ export default function AdminPage() {
             </div>
 
             <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={ADMIN_GLOBAL_STATS} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e0e0db" vertical={false} />
-                  <XAxis dataKey="bulan" tick={{ fill: '#5f5f69', fontSize: 13 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: '#5f5f69', fontSize: 13 }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: '16px',
-                      border: '1px solid #e0e0db',
-                      boxShadow: 'none',
-                      fontSize: '13px',
-                    }}
-                  />
-                  <Bar dataKey="peserta" name="Peserta" fill="#592eff" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              {monthlyChartData.length === 0 ? (
+                <div className="h-full flex items-center justify-center rounded-[20px] border border-dashed border-pearl text-[14px] text-slate">
+                  Belum ada data pendaftaran bulanan di database.
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyChartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e0e0db" vertical={false} />
+                    <XAxis dataKey="bulan" tick={{ fill: '#5f5f69', fontSize: 13 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: '#5f5f69', fontSize: 13 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: '16px',
+                        border: '1px solid #e0e0db',
+                        boxShadow: 'none',
+                        fontSize: '13px',
+                      }}
+                    />
+                    <Bar dataKey="peserta" name="Peserta" fill="#592eff" radius={[8, 8, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </AdoraCard>
         </div>

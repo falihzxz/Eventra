@@ -38,6 +38,7 @@ export function AppProvider({ children }) {
   const [users, setUsers] = useState(INITIAL_USERS);
   const [registrations, setRegistrations] = useState(INITIAL_REGISTRATIONS);
   const [currentUser, setCurrentUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [serverIndex, setServerIndex] = useState(0);
   const [instances, setInstances] = useState(SERVER_INSTANCES);
   const [liveServer, setLiveServer] = useState(null);
@@ -80,18 +81,18 @@ export function AppProvider({ children }) {
 
     // Cek apakah backend + RDS sudah terhubung
     apiRequest('/api/status')
-      .then((status) => {
+      .then(async (status) => {
         if (status && status.dbStatus === 'connected') {
           setLiveServer(status);
           setDataMode('api');
-          syncLiveData();
-        } else {
-          setCurrentUser(INITIAL_USERS[0]);
+          await syncLiveData();
         }
       })
       .catch(() => {
-        // Backend belum aktif — lanjutkan dengan mock.js
-        setCurrentUser(INITIAL_USERS[0]);
+        // Backend belum aktif — tetap di mode mock dalam keadaan belum login
+      })
+      .finally(() => {
+        setAuthLoading(false);
       });
   }, [syncLiveData]);
 
@@ -280,6 +281,13 @@ export function AppProvider({ children }) {
     },
     [dataMode, registrations]
   );
+
+  const fetchOrgStats = useCallback(async () => {
+    if (dataMode === 'api') {
+      return apiRequest('/api/stats/org');
+    }
+    return null;
+  }, [dataMode]);
 
   const fetchAdminStats = useCallback(async () => {
     if (dataMode === 'api') {
@@ -588,6 +596,7 @@ export function AppProvider({ children }) {
       users,
       registrations,
       currentUser,
+      authLoading,
       activeServer,
       instances,
       rotateServer,
@@ -598,6 +607,7 @@ export function AppProvider({ children }) {
       switchDemoRole,
       uploadPoster,
       fetchEventParticipants,
+      fetchOrgStats,
       fetchAdminStats,
       registerForEvent,
       cancelRegistration,
@@ -611,7 +621,18 @@ export function AppProvider({ children }) {
       removeCategory,
       updateUserRole,
     }),
-    [dataMode, categories, orgs, events, users, registrations, currentUser, activeServer, instances]
+    [
+      dataMode,
+      categories,
+      orgs,
+      events,
+      users,
+      registrations,
+      currentUser,
+      authLoading,
+      activeServer,
+      instances,
+    ]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

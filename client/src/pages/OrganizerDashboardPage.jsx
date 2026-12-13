@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Plus,
@@ -32,20 +32,55 @@ import { DAILY_REGISTRATION_STATS } from '../data/mock';
 import { useApp } from '../context/AppContext';
 
 export default function OrganizerDashboardPage() {
-  const { currentUser, events, orgs, categories, registrations, toggleEventStatus, deleteEvent } =
-    useApp();
+  const {
+    dataMode,
+    currentUser,
+    events,
+    orgs,
+    categories,
+    registrations,
+    toggleEventStatus,
+    deleteEvent,
+    fetchOrgStats,
+  } = useApp();
 
-  // For demo convenience, if user is student/guest, default to UKM #1 (UKM Cloud & Dev) so they can review the organizer dashboard
+  const [orgStats, setOrgStats] = useState(null);
+
+  useEffect(() => {
+    if (dataMode !== 'api') return;
+    fetchOrgStats()
+      .then((data) => setOrgStats(data))
+      .catch(() => {});
+  }, [dataMode, fetchOrgStats]);
+
   const activeOrgId = currentUser?.org_id || 1;
   const org = orgs.find((o) => o.id === activeOrgId) || orgs[0];
-  const orgEvents = events.filter((e) => e.org_id === org.id);
+  const orgEvents = org ? events.filter((e) => e.org_id === org.id) : [];
 
-  const totalRegistered = orgEvents.reduce((sum, e) => sum + e.registered_count, 0);
-  const totalQuota = orgEvents.reduce((sum, e) => sum + e.quota, 0);
+  const totalRegistered =
+    dataMode === 'api' && orgStats?.summary
+      ? Number(orgStats.summary.total_registered || 0)
+      : orgEvents.reduce((sum, e) => sum + e.registered_count, 0);
+  const totalQuota =
+    dataMode === 'api' && orgStats?.summary
+      ? Number(orgStats.summary.total_quota || 0)
+      : orgEvents.reduce((sum, e) => sum + e.quota, 0);
+
   const orgEventIds = new Set(orgEvents.map((e) => e.id));
   const orgRegs = registrations.filter((r) => orgEventIds.has(r.event_id) && r.status === 'registered');
-  const checkedInCount = orgRegs.filter((r) => Boolean(r.checked_in_at)).length;
-  const attendanceRate = orgRegs.length ? Math.round((checkedInCount / orgRegs.length) * 100) : 0;
+
+  const dailyChartData = dataMode === 'api' ? orgStats?.daily || [] : DAILY_REGISTRATION_STATS;
+  const checkedInCount =
+    dataMode === 'api'
+      ? (orgStats?.daily || []).reduce((sum, d) => sum + Number(d.checkin || 0), 0)
+      : orgRegs.filter((r) => Boolean(r.checked_in_at)).length;
+  const attendanceDenominator =
+    dataMode === 'api'
+      ? (orgStats?.daily || []).reduce((sum, d) => sum + Number(d.pendaftar || 0), 0)
+      : orgRegs.length;
+  const attendanceRate = attendanceDenominator
+    ? Math.round((checkedInCount / attendanceDenominator) * 100)
+    : 0;
 
   return (
     <div className="px-4 sm:px-6 pt-8 sm:pt-12 pb-8">
@@ -85,7 +120,7 @@ export default function OrganizerDashboardPage() {
             <CheckCircle2 className="h-5 w-5 stroke-[1.5] text-charcoal" />
             <p className="mt-4 font-display text-[32px] font-bold text-plum">{attendanceRate}%</p>
             <p className="text-[14px] text-slate">
-              Tingkat hadir ({checkedInCount}/{orgRegs.length} sampel)
+              Tingkat hadir ({checkedInCount}/{attendanceDenominator} peserta)
             </p>
           </AdoraCard>
 
@@ -122,8 +157,13 @@ export default function OrganizerDashboardPage() {
           </div>
 
           <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={DAILY_REGISTRATION_STATS} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+            {dailyChartData.length === 0 ? (
+              <div className="h-full flex items-center justify-center rounded-[20px] border border-dashed border-pearl text-[14px] text-slate">
+                Belum ada data pendaftaran dari database untuk ditampilkan.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={dailyChartData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e0e0db" vertical={false} />
                 <XAxis dataKey="day" tick={{ fill: '#5f5f69', fontSize: 13 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: '#5f5f69', fontSize: 13 }} axisLine={false} tickLine={false} />
@@ -153,8 +193,9 @@ export default function OrganizerDashboardPage() {
                   fill="#dfff9d"
                   fillOpacity={0.4}
                 />
-              </AreaChart>
-            </ResponsiveContainer>
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </AdoraCard>
 

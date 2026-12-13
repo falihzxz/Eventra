@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Menu, X, ChevronDown, LogOut, Ticket, LayoutDashboard, ShieldCheck, User } from 'lucide-react';
+import { Menu, X, ChevronDown, LogOut, User } from 'lucide-react';
 import { LogoLockup, PrimaryButton, GhostButton } from './ui';
 import { useApp } from '../context/AppContext';
 
 export default function Navbar() {
-  const { currentUser, logout, switchDemoRole } = useApp();
+  const { currentUser, logout } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const navigate = useNavigate();
 
   const navLinkClass = ({ isActive }) =>
@@ -17,27 +17,17 @@ export default function Navbar() {
         : 'border border-transparent text-charcoal hover:text-plum'
     }`;
 
-  const handleLogout = () => {
-    logout();
-    setRoleMenuOpen(false);
+  const handleLogout = async () => {
+    await logout();
+    setAccountMenuOpen(false);
     setMobileOpen(false);
     navigate('/');
-  };
-
-  const handleRoleSwitch = async (role) => {
-    setRoleMenuOpen(false);
-    setMobileOpen(false);
-    const res = await switchDemoRole(role);
-    if (res?.ok === false) return;
-    if (role === 'organizer') navigate('/dashboard');
-    else if (role === 'admin') navigate('/admin');
-    else navigate('/me/tickets');
   };
 
   const navItems = [
     { to: '/events', label: 'Explore', mobileLabel: 'Explore Event' },
     { to: '/orgs/ukm-cloud-dev', label: 'UKM', mobileLabel: 'Profil UKM' },
-    ...(currentUser && currentUser.role !== 'admin'
+    ...(currentUser?.role === 'student'
       ? [{ to: '/me/tickets', label: 'Tiket Saya', mobileLabel: 'Tiket Saya' }]
       : []),
     ...(currentUser?.role === 'organizer'
@@ -76,7 +66,7 @@ export default function Navbar() {
                 <div className="relative">
                   <button
                     type="button"
-                    onClick={() => setRoleMenuOpen((v) => !v)}
+                    onClick={() => setAccountMenuOpen((v) => !v)}
                     className="inline-flex items-center gap-2 rounded-pill border border-pearl bg-white px-3.5 py-2 text-[14px] font-medium text-charcoal hover:border-charcoal transition-colors"
                   >
                     <User className="h-4 w-4 stroke-[1.5]" />
@@ -87,48 +77,13 @@ export default function Navbar() {
                     <ChevronDown className="h-3.5 w-3.5 stroke-[1.5] text-slate" />
                   </button>
 
-                  {roleMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-64 rounded-[24px] border border-pearl bg-white p-3 z-50">
-                      <p className="px-2.5 py-1 text-[12px] font-medium uppercase tracking-wider text-slate">
-                        Ganti Role Demo
-                      </p>
-                      <div className="mt-1 space-y-1">
-                        <button
-                          type="button"
-                          onClick={() => handleRoleSwitch('student')}
-                          className={`w-full flex items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left text-[14px] font-medium transition-colors ${
-                            currentUser.role === 'student'
-                              ? 'border border-violet text-plum'
-                              : 'text-charcoal hover:bg-concrete'
-                          }`}
-                        >
-                          <Ticket className="h-4 w-4 stroke-[1.5]" />
-                          Mahasiswa (Nadia)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRoleSwitch('organizer')}
-                          className={`w-full flex items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left text-[14px] font-medium transition-colors ${
-                            currentUser.role === 'organizer'
-                              ? 'border border-violet text-plum'
-                              : 'text-charcoal hover:bg-concrete'
-                          }`}
-                        >
-                          <LayoutDashboard className="h-4 w-4 stroke-[1.5]" />
-                          Organizer (Raka · UKM)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRoleSwitch('admin')}
-                          className={`w-full flex items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left text-[14px] font-medium transition-colors ${
-                            currentUser.role === 'admin'
-                              ? 'border border-violet text-plum'
-                              : 'text-charcoal hover:bg-concrete'
-                          }`}
-                        >
-                          <ShieldCheck className="h-4 w-4 stroke-[1.5]" />
-                          Super Admin (Sinta)
-                        </button>
+                  {accountMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-60 rounded-[24px] border border-pearl bg-white p-3 z-50">
+                      <div className="px-2.5 py-1.5">
+                        <p className="text-[14px] font-semibold text-plum truncate">
+                          {currentUser.name}
+                        </p>
+                        <p className="text-[12px] text-slate truncate">{currentUser.email}</p>
                       </div>
                       <div className="my-2 border-t border-pearl" />
                       <button
@@ -214,22 +169,6 @@ export default function Navbar() {
                     <span className="rounded-pill border border-pearl px-2.5 py-0.5 text-[12px] font-medium capitalize text-charcoal">
                       {currentUser.role}
                     </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {['student', 'organizer', 'admin'].map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => handleRoleSwitch(r)}
-                        className={`rounded-btn border px-2 py-1.5 text-[13px] font-medium capitalize ${
-                          currentUser.role === r
-                            ? 'border-violet text-plum bg-white'
-                            : 'border-pearl text-slate'
-                        }`}
-                      >
-                        {r}
-                      </button>
-                    ))}
                   </div>
                   <GhostButton onClick={handleLogout} className="w-full">
                     <LogOut className="h-4 w-4 stroke-[1.5]" />

@@ -5,8 +5,20 @@ import { AdoraCard, GhostButton, PrimaryButton } from './ui';
 import { useApp } from '../context/AppContext';
 
 export default function ProtectedRoute({ allowedRoles, children }) {
-  const { currentUser } = useApp();
+  const { currentUser, authLoading } = useApp();
   const location = useLocation();
+
+  if (authLoading) {
+    return (
+      <div className="px-4 sm:px-6 pt-12 pb-10">
+        <div className="mx-auto max-w-xl">
+          <AdoraCard className="text-center py-12">
+            <p className="text-[15px] text-slate">Memuat sesi akun...</p>
+          </AdoraCard>
+        </div>
+      </div>
+    );
+  }
 
   if (!currentUser) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
