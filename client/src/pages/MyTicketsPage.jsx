@@ -21,16 +21,17 @@ export default function MyTicketsPage() {
       const event = events.find((e) => e.id === reg.event_id);
       const org = event ? orgs.find((o) => o.id === event.org_id) : null;
       const isPast = event ? new Date(event.end_at) < now : false;
-      return { reg, event, org, isPast };
+      const isCompleted = Boolean(reg.checked_in_at) || isPast;
+      return { reg, event, org, isPast, isCompleted };
     });
   }, [userTickets, events, orgs]);
 
   const filtered = useMemo(() => {
     if (tab === 'upcoming') {
-      return enriched.filter((t) => t.reg.status !== 'cancelled' && !t.isPast);
+      return enriched.filter((t) => t.reg.status !== 'cancelled' && !t.isCompleted);
     }
     if (tab === 'past') {
-      return enriched.filter((t) => t.reg.status !== 'cancelled' && t.isPast);
+      return enriched.filter((t) => t.reg.status !== 'cancelled' && t.isCompleted);
     }
     return enriched.filter((t) => t.reg.status === 'cancelled');
   }, [enriched, tab]);

@@ -45,10 +45,10 @@ export default function CheckInPage() {
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraPaused, setCameraPaused] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const scannerRef = useRef(null);
   const isScanningBusyRef = useRef(false);
-  const lastScanRef = useRef({ code: '', at: 0 });
 
   const processCode = async (code) => {
     if (!event) return;
@@ -71,6 +71,8 @@ export default function CheckInPage() {
 
   const startCamera = async () => {
     setCameraError('');
+    setCameraPaused(false);
+    isScanningBusyRef.current = false;
     try {
       const qr = new Html5Qrcode('qr-reader-region');
       scannerRef.current = qr;
@@ -79,20 +81,15 @@ export default function CheckInPage() {
         { fps: 5, qrbox: { width: 220, height: 220 } },
         async (decodedText) => {
           const normalized = decodedText.trim().toUpperCase();
-          const now = Date.now();
           if (!normalized || isScanningBusyRef.current) return;
-          if (lastScanRef.current.code === normalized && now - lastScanRef.current.at < 3500) {
-            return;
-          }
           isScanningBusyRef.current = true;
-          lastScanRef.current = { code: normalized, at: now };
           try {
-            await processCode(normalized);
-          } finally {
-            setTimeout(() => {
-              isScanningBusyRef.current = false;
-            }, 1200);
+            qr.pause(true);
+            setCameraPaused(true);
+          } catch {
+            // ignore pause error if camera already stopped
           }
+          await processCode(normalized);
         },
         () => {}
       );
@@ -102,7 +99,19 @@ export default function CheckInPage() {
         'Kamera tidak tersedia atau izin ditolak. Gunakan input kode manual atau tombol simulasi di bawah.'
       );
       setCameraActive(false);
+      setCameraPaused(false);
     }
+  };
+
+  const resumeCamera = () => {
+    if (!scannerRef.current) return;
+    try {
+      scannerRef.current.resume();
+    } catch {
+      // ignore resume error
+    }
+    setCameraPaused(false);
+    isScanningBusyRef.current = false;
   };
 
   const stopCamera = async () => {
@@ -116,6 +125,8 @@ export default function CheckInPage() {
       scannerRef.current = null;
     }
     setCameraActive(false);
+    setCameraPaused(false);
+    isScanningBusyRef.current = false;
   };
 
   useEffect(() => {
@@ -203,6 +214,17 @@ export default function CheckInPage() {
                         Klik "Aktifkan Kamera" untuk memindai e-tiket QR mahasiswa, atau ketik kode
                         secara manual di bawah.
                       </p>
+                    </div>
+                  )}
+                  {cameraActive && cameraPaused && (
+                    <div className="mt-4 text-center space-y-2.5">
+                      <p className="text-[13px] font-medium text-slate">
+                        QR terbaca · kamera dijeda sementara agar tidak scan ganda.
+                      </p>
+                      <PrimaryButton onClick={resumeCamera} className="px-5 py-2.5">
+                        <Camera className="h-4 w-4 stroke-[1.5]" />
+                        <span>Scan Tiket Berikutnya</span>
+                      </PrimaryButton>
                     </div>
                   )}
                 </div>
