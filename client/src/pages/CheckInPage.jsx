@@ -47,6 +47,8 @@ export default function CheckInPage() {
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const scannerRef = useRef(null);
+  const isScanningBusyRef = useRef(false);
+  const lastScanRef = useRef({ code: '', at: 0 });
 
   const processCode = async (code) => {
     if (!event) return;
@@ -74,9 +76,23 @@ export default function CheckInPage() {
       scannerRef.current = qr;
       await qr.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decodedText) => {
-          processCode(decodedText);
+        { fps: 5, qrbox: { width: 220, height: 220 } },
+        async (decodedText) => {
+          const normalized = decodedText.trim().toUpperCase();
+          const now = Date.now();
+          if (!normalized || isScanningBusyRef.current) return;
+          if (lastScanRef.current.code === normalized && now - lastScanRef.current.at < 3500) {
+            return;
+          }
+          isScanningBusyRef.current = true;
+          lastScanRef.current = { code: normalized, at: now };
+          try {
+            await processCode(normalized);
+          } finally {
+            setTimeout(() => {
+              isScanningBusyRef.current = false;
+            }, 1200);
+          }
         },
         () => {}
       );
