@@ -66,6 +66,7 @@ export default function AdminPage() {
   const monthlyChartData = dataMode === 'api' ? adminStats?.monthly || [] : ADMIN_GLOBAL_STATS;
 
   const pendingOrgs = orgs.filter((o) => o.status === 'pending');
+  const managedUsers = users.filter((u) => u.role !== 'admin');
 
   const handleAddCat = (e) => {
     e.preventDefault();
@@ -386,7 +387,7 @@ export default function AdminPage() {
           <div className="p-5 sm:p-8 pb-4">
             <h2 className="font-display text-[24px] font-bold text-plum">Manajemen Pengguna</h2>
             <p className="text-[14px] text-slate">
-              Ubah role pengguna antara student, organizer, dan admin, atau hapus akun yang tidak valid.
+              Ubah role pengguna antara student dan organizer, atau hapus akun yang tidak valid.
             </p>
           </div>
           <div className="overflow-x-auto">
@@ -401,7 +402,7 @@ export default function AdminPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-pearl text-[14px]">
-                {users.map((u) => (
+                {managedUsers.map((u) => (
                   <tr key={u.id}>
                     <td className="py-3.5 px-6 font-semibold text-plum">{u.name}</td>
                     <td className="py-3.5 px-4 text-slate">{u.email}</td>
@@ -415,7 +416,6 @@ export default function AdminPage() {
                       >
                         <option value="student">student</option>
                         <option value="organizer">organizer</option>
-                        <option value="admin">admin</option>
                       </select>
                     </td>
                     <td className="py-3.5 px-6 text-right">
@@ -431,6 +431,13 @@ export default function AdminPage() {
                     </td>
                   </tr>
                 ))}
+                {managedUsers.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-[14px] text-slate">
+                      Belum ada pengguna mahasiswa atau organizer.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

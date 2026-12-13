@@ -32,7 +32,7 @@ export const INITIAL_USERS = [
   },
   {
     id: 3,
-    name: 'Sinta Maharani',
+    name: 'Super Admin',
     email: 'admin@eventra.ac.id',
     nim: '2101500001',
     role: 'admin',

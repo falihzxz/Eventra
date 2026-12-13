@@ -26,7 +26,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.USERS WHERE email = 'nadia@kampus.ac.id')
   INSERT INTO dbo.USERS (name, email, password_hash, nim, role) VALUES
     (N'Nadia Putri', 'nadia@kampus.ac.id', '$2b$10$XG4nQoTDVPm8Bbr1GUMfjezLKu/bNoApamwHuXf9h.s5363uYpq7m', '2301841021', 'student'),
     (N'Raka Pratama', 'raka@ukm-tech.ac.id', '$2b$10$XG4nQoTDVPm8Bbr1GUMfjezLKu/bNoApamwHuXf9h.s5363uYpq7m', '2201729044', 'organizer'),
-    (N'Sinta Maharani', 'admin@eventra.ac.id', '$2b$10$XG4nQoTDVPm8Bbr1GUMfjezLKu/bNoApamwHuXf9h.s5363uYpq7m', '2101500001', 'admin');
+    (N'Super Admin', 'admin@eventra.ac.id', '$2b$10$XG4nQoTDVPm8Bbr1GUMfjezLKu/bNoApamwHuXf9h.s5363uYpq7m', '2101500001', 'admin');
 
 -- Link Raka to UKM Cloud & Dev
 IF NOT EXISTS (SELECT 1 FROM dbo.ORG_MEMBERS)

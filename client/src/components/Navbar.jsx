@@ -29,6 +29,8 @@ export default function Navbar() {
       ? orgs.find((o) => o.id === currentUser.org_id) || orgs[0]
       : null;
   const myOrgPath = `/orgs/${myOrg?.slug || 'ukm-cloud-dev'}`;
+  const displayUserName =
+    currentUser?.role === 'admin' ? 'Super Admin' : currentUser?.name || '';
 
   const navItems =
     currentUser?.role === 'organizer'
@@ -78,10 +80,12 @@ export default function Navbar() {
                     className="inline-flex items-center gap-2 rounded-pill border border-pearl bg-white px-3.5 py-2 text-[14px] font-medium text-charcoal hover:border-charcoal transition-colors"
                   >
                     <User className="h-4 w-4 stroke-[1.5]" />
-                    <span className="max-w-[120px] truncate">{currentUser.name}</span>
-                    <span className="rounded-pill bg-concrete px-2 py-0.5 text-[12px] font-medium text-slate capitalize">
-                      {currentUser.role}
-                    </span>
+                    <span className="max-w-[120px] truncate">{displayUserName}</span>
+                    {currentUser.role !== 'admin' && (
+                      <span className="rounded-pill bg-concrete px-2 py-0.5 text-[12px] font-medium text-slate capitalize">
+                        {currentUser.role}
+                      </span>
+                    )}
                     <ChevronDown className="h-3.5 w-3.5 stroke-[1.5] text-slate" />
                   </button>
 
@@ -89,7 +93,7 @@ export default function Navbar() {
                     <div className="absolute right-0 mt-2 w-60 rounded-[24px] border border-pearl bg-white p-3 z-50">
                       <div className="px-2.5 py-1.5">
                         <p className="text-[14px] font-semibold text-plum truncate">
-                          {currentUser.name}
+                          {displayUserName}
                         </p>
                         <p className="text-[12px] text-slate truncate">{currentUser.email}</p>
                       </div>

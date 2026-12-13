@@ -76,11 +76,25 @@ export default function EventDetailPage() {
         {/* Back link */}
         <div>
           <Link
-            to="/events"
+            to={
+              currentUser?.role === 'organizer'
+                ? org
+                  ? `/orgs/${org.slug}`
+                  : '/dashboard'
+                : currentUser?.role === 'admin'
+                  ? '/admin'
+                  : '/events'
+            }
             className="inline-flex items-center gap-2 text-[15px] font-medium text-charcoal hover:text-plum"
           >
             <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
-            <span>Kembali ke daftar event</span>
+            <span>
+              {currentUser?.role === 'organizer'
+                ? 'Kembali ke Profil UKM'
+                : currentUser?.role === 'admin'
+                  ? 'Kembali ke Admin Panel'
+                  : 'Kembali ke daftar event'}
+            </span>
           </Link>
         </div>
 
