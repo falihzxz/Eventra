@@ -109,6 +109,26 @@ export default function OrganizerDashboardPage() {
           </PrimaryButton>
         </div>
 
+        {org && org.status !== 'approved' && (
+          <AdoraCard className="!p-5 border-warning bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <TagBadge tone={org.status === 'rejected' ? 'danger' : 'warning'}>
+                    {org.status === 'rejected' ? 'UKM Ditolak' : 'Menunggu Verifikasi Admin'}
+                  </TagBadge>
+                  <span className="font-semibold text-plum">{org.name}</span>
+                </div>
+                <p className="text-[14px] text-slate">
+                  {org.status === 'rejected'
+                    ? 'Pengajuan UKM kamu ditolak oleh Super Admin. Event tidak akan tampil di halaman publik.'
+                    : 'Kamu sudah bisa menyiapkan draft/event di sini. Event akan otomatis tampil ke publik di Explore setelah Super Admin menyetujui UKM kamu.'}
+                </p>
+              </div>
+            </div>
+          </AdoraCard>
+        )}
+
         {/* KPI Cards */}
         <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4">
           <AdoraCard className="!p-6">

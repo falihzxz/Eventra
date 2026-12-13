@@ -1,5 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Check, X, Plus, Trash2, Users, Building2, Calendar, Tag } from 'lucide-react';
+import {
+  ShieldCheck,
+  Check,
+  X,
+  Plus,
+  Trash2,
+  Users,
+  Building2,
+  Calendar,
+  Tag,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -16,6 +28,7 @@ import { useApp } from '../context/AppContext';
 export default function AdminPage() {
   const {
     dataMode,
+    currentUser,
     orgs,
     categories,
     users,
@@ -25,6 +38,9 @@ export default function AdminPage() {
     addCategory,
     removeCategory,
     updateUserRole,
+    deleteUser,
+    toggleEventStatus,
+    deleteEvent,
     fetchAdminStats,
   } = useApp();
 
@@ -142,7 +158,11 @@ export default function AdminPage() {
                     </div>
                     <p className="text-[13px] text-slate truncate">
                       {org.email} · {org.members_count} anggota
+                      {org.instagram ? ` · ${org.instagram}` : ''}
                     </p>
+                    {org.description && (
+                      <p className="text-[13px] text-charcoal/80 line-clamp-2">{org.description}</p>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
@@ -266,20 +286,118 @@ export default function AdminPage() {
           </div>
         </AdoraCard>
 
+        {/* Event Moderation */}
+        <AdoraCard className="!p-0 overflow-hidden">
+          <div className="p-5 sm:p-8 pb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-[24px] font-bold text-plum">Moderasi Event</h2>
+              <p className="text-[14px] text-slate">
+                Pantau seluruh event dari semua UKM, ubah status tayang, atau hapus jika melanggar.
+              </p>
+            </div>
+            <TagBadge tone="cyan">{events.length} Total Event</TagBadge>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left border-collapse">
+              <thead>
+                <tr className="border-y border-pearl text-[13px] font-medium text-slate">
+                  <th className="py-3.5 px-6">Event</th>
+                  <th className="py-3.5 px-4">UKM</th>
+                  <th className="py-3.5 px-4">Kuota</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-6 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-pearl text-[14px]">
+                {events.map((ev) => {
+                  const org = orgs.find((o) => o.id === ev.org_id);
+                  const cat = categories.find((c) => c.id === ev.category_id);
+                  return (
+                    <tr key={ev.id} className="hover:bg-concrete/40 transition-colors">
+                      <td className="py-3.5 px-6">
+                        <p className="font-semibold text-plum">{ev.title}</p>
+                        <p className="text-[12px] text-slate">
+                          {cat?.name || 'Event'} · {ev.location}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 text-charcoal">
+                        <p className="font-medium">{org?.name || '-'}</p>
+                        {org && org.status !== 'approved' && (
+                          <span className="text-[12px] text-warning capitalize">
+                            UKM {org.status}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-[13px] text-charcoal">
+                        {ev.registered_count}/{ev.quota}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <TagBadge tone={ev.status === 'published' ? 'lime' : 'warning'}>
+                          {ev.status === 'published' ? 'Published' : 'Draft'}
+                        </TagBadge>
+                      </td>
+                      <td className="py-3.5 px-6 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleEventStatus(ev.id)}
+                            className="inline-flex items-center gap-1 rounded-btn border border-pearl bg-white px-2.5 py-1.5 text-[12px] font-medium text-charcoal hover:border-charcoal"
+                          >
+                            {ev.status === 'published' ? (
+                              <>
+                                <EyeOff className="h-3.5 w-3.5 stroke-[1.5]" />
+                                Unpublish
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="h-3.5 w-3.5 stroke-[1.5]" />
+                                Publish
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteEvent(ev.id)}
+                            aria-label={`Hapus event ${ev.title}`}
+                            className="inline-flex items-center gap-1 rounded-btn border border-pearl bg-white px-2.5 py-1.5 text-[12px] font-medium text-danger hover:border-danger"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                            Hapus
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {events.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-[14px] text-slate">
+                      Belum ada event yang terdaftar.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </AdoraCard>
+
         {/* User Management */}
         <AdoraCard className="!p-0 overflow-hidden">
           <div className="p-5 sm:p-8 pb-4">
             <h2 className="font-display text-[24px] font-bold text-plum">Manajemen Pengguna</h2>
-            <p className="text-[14px] text-slate">Ubah role pengguna antara student, organizer, dan admin.</p>
+            <p className="text-[14px] text-slate">
+              Ubah role pengguna antara student, organizer, dan admin, atau hapus akun yang tidak valid.
+            </p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] text-left border-collapse">
+            <table className="w-full min-w-[660px] text-left border-collapse">
               <thead>
                 <tr className="border-y border-pearl text-[13px] font-medium text-slate">
                   <th className="py-3.5 px-6">Nama</th>
                   <th className="py-3.5 px-4">Email</th>
                   <th className="py-3.5 px-4">NIM</th>
-                  <th className="py-3.5 px-6 text-right">Role</th>
+                  <th className="py-3.5 px-4 text-right">Role</th>
+                  <th className="py-3.5 px-6 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-pearl text-[14px]">
@@ -288,7 +406,7 @@ export default function AdminPage() {
                     <td className="py-3.5 px-6 font-semibold text-plum">{u.name}</td>
                     <td className="py-3.5 px-4 text-slate">{u.email}</td>
                     <td className="py-3.5 px-4 font-mono text-[13px] text-charcoal">{u.nim}</td>
-                    <td className="py-3.5 px-6 text-right">
+                    <td className="py-3.5 px-4 text-right">
                       <select
                         value={u.role}
                         onChange={(e) => updateUserRole(u.id, e.target.value)}
@@ -299,6 +417,17 @@ export default function AdminPage() {
                         <option value="organizer">organizer</option>
                         <option value="admin">admin</option>
                       </select>
+                    </td>
+                    <td className="py-3.5 px-6 text-right">
+                      <button
+                        type="button"
+                        disabled={u.id === currentUser?.id}
+                        onClick={() => deleteUser(u.id)}
+                        className="inline-flex items-center gap-1 rounded-btn border border-pearl bg-white px-2.5 py-1.5 text-[12px] font-medium text-danger hover:border-danger disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                        Hapus
+                      </button>
                     </td>
                   </tr>
                 ))}

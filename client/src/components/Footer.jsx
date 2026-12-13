@@ -5,7 +5,12 @@ import { LogoLockup } from './ui';
 import { useApp } from '../context/AppContext';
 
 export default function Footer() {
-  const { currentUser, activeServer, rotateServer } = useApp();
+  const { currentUser, orgs, activeServer, rotateServer } = useApp();
+  const myOrg =
+    currentUser?.role === 'organizer'
+      ? orgs.find((o) => o.id === currentUser.org_id) || orgs[0]
+      : null;
+  const myOrgPath = `/orgs/${myOrg?.slug || 'ukm-cloud-dev'}`;
 
   return (
     <footer className="mt-20 border-t border-pearl bg-white">
@@ -20,26 +25,33 @@ export default function Footer() {
           </div>
 
           <div className="flex flex-wrap gap-x-6 gap-y-2.5 text-[15px] font-medium text-charcoal">
-            <Link to="/events" className="hover:text-plum transition-colors">
-              Explore Event
-            </Link>
-            <Link to="/orgs/ukm-cloud-dev" className="hover:text-plum transition-colors">
-              Profil UKM
-            </Link>
-            {currentUser?.role === 'student' && (
-              <Link to="/me/tickets" className="hover:text-plum transition-colors">
-                Tiket Saya
-              </Link>
-            )}
-            {currentUser?.role === 'organizer' && (
-              <Link to="/dashboard" className="hover:text-plum transition-colors">
-                Organizer
-              </Link>
-            )}
-            {currentUser?.role === 'admin' && (
+            {currentUser?.role === 'organizer' ? (
+              <>
+                <Link to="/dashboard" className="hover:text-plum transition-colors">
+                  Dashboard Organizer
+                </Link>
+                <Link to={myOrgPath} className="hover:text-plum transition-colors">
+                  Profil UKM Saya
+                </Link>
+              </>
+            ) : currentUser?.role === 'admin' ? (
               <Link to="/admin" className="hover:text-plum transition-colors">
-                Admin
+                Admin Panel
               </Link>
+            ) : (
+              <>
+                <Link to="/events" className="hover:text-plum transition-colors">
+                  Explore Event
+                </Link>
+                <Link to="/orgs/ukm-cloud-dev" className="hover:text-plum transition-colors">
+                  Profil UKM
+                </Link>
+                {currentUser?.role === 'student' && (
+                  <Link to="/me/tickets" className="hover:text-plum transition-colors">
+                    Tiket Saya
+                  </Link>
+                )}
+              </>
             )}
             <Link to="/status" className="hover:text-plum transition-colors">
               Status Server

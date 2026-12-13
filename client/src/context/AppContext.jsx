@@ -623,6 +623,16 @@ export function AppProvider({ children }) {
     }
   };
 
+  const deleteUser = async (userId) => {
+    if (currentUser?.id === userId) return;
+    if (dataMode === 'api') {
+      await apiRequest(`/api/admin/users/${userId}`, { method: 'DELETE' });
+      await syncLiveData();
+      return;
+    }
+    setUsers((prev) => prev.filter((u) => u.id !== userId));
+  };
+
   const value = useMemo(
     () => ({
       dataMode,
@@ -658,6 +668,7 @@ export function AppProvider({ children }) {
       addCategory,
       removeCategory,
       updateUserRole,
+      deleteUser,
     }),
     [
       dataMode,

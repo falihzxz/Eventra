@@ -44,6 +44,7 @@ router.get('/events', optionalAuth, async (req, res, next) => {
     const conditions = [];
     if (!(includeDraft === 'true' && req.user && ['organizer', 'admin'].includes(req.user.role))) {
       conditions.push("e.status = 'published'");
+      conditions.push("o.status = 'approved'");
     }
     if (search.trim()) {
       request.input('search', sql.NVarChar, `%${search.trim()}%`);
@@ -216,7 +217,7 @@ router.delete('/events/:id', requireAuth, requireRole('organizer', 'admin'), asy
  * Mengunci baris EVENTS dengan WITH (UPDLOCK, HOLDLOCK) di dalam SQL Transaction
  * sehingga 100-200 request bersamaan tidak pernah melebihi kuota.
  */
-router.post('/events/:id/register', requireAuth, async (req, res, next) => {
+router.post('/events/:id/register', requireAuth, requireRole('student'), async (req, res, next) => {
   const eventId = Number(req.params.id);
   const userId = req.user.id;
   const pool = await getPool();

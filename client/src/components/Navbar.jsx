@@ -5,7 +5,7 @@ import { LogoLockup, PrimaryButton, GhostButton } from './ui';
 import { useApp } from '../context/AppContext';
 
 export default function Navbar() {
-  const { currentUser, logout } = useApp();
+  const { currentUser, orgs, logout } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -24,22 +24,30 @@ export default function Navbar() {
     navigate('/');
   };
 
-  const navItems = [
-    { to: '/events', label: 'Explore', mobileLabel: 'Explore Event' },
-    { to: '/orgs/ukm-cloud-dev', label: 'UKM', mobileLabel: 'Profil UKM' },
-    ...(currentUser?.role === 'student'
-      ? [{ to: '/me/tickets', label: 'Tiket Saya', mobileLabel: 'Tiket Saya' }]
-      : []),
-    ...(currentUser?.role === 'organizer'
-      ? [{ to: '/dashboard', label: 'Organizer', mobileLabel: 'Dashboard Organizer' }]
-      : []),
-    ...(currentUser?.role === 'admin'
+  const myOrg =
+    currentUser?.role === 'organizer'
+      ? orgs.find((o) => o.id === currentUser.org_id) || orgs[0]
+      : null;
+  const myOrgPath = `/orgs/${myOrg?.slug || 'ukm-cloud-dev'}`;
+
+  const navItems =
+    currentUser?.role === 'organizer'
       ? [
-          { to: '/admin', label: 'Admin', mobileLabel: 'Admin Panel' },
-          { to: '/status', label: 'Status', mobileLabel: 'Status Server' },
+          { to: '/dashboard', label: 'Dashboard', mobileLabel: 'Dashboard Organizer' },
+          { to: myOrgPath, label: 'Profil UKM Saya', mobileLabel: 'Profil UKM Saya' },
         ]
-      : []),
-  ];
+      : currentUser?.role === 'admin'
+        ? [
+            { to: '/admin', label: 'Admin Panel', mobileLabel: 'Admin Panel' },
+            { to: '/status', label: 'Status Server', mobileLabel: 'Status Server' },
+          ]
+        : [
+            { to: '/events', label: 'Explore', mobileLabel: 'Explore Event' },
+            { to: '/orgs/ukm-cloud-dev', label: 'UKM', mobileLabel: 'Profil UKM' },
+            ...(currentUser?.role === 'student'
+              ? [{ to: '/me/tickets', label: 'Tiket Saya', mobileLabel: 'Tiket Saya' }]
+              : []),
+          ];
 
   return (
     <header className="sticky top-3 sm:top-5 z-40 px-3 sm:px-6 pointer-events-none">
@@ -100,11 +108,9 @@ export default function Navbar() {
 
                 {currentUser.role === 'organizer' ? (
                   <PrimaryButton to="/dashboard/events/new">Buat Event</PrimaryButton>
-                ) : currentUser.role === 'admin' ? (
-                  <PrimaryButton to="/admin">Admin Panel</PrimaryButton>
-                ) : (
+                ) : currentUser.role === 'student' ? (
                   <PrimaryButton to="/events">Daftar Event</PrimaryButton>
-                )}
+                ) : null}
               </>
             ) : (
               <>

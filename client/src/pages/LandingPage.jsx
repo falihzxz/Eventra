@@ -15,9 +15,12 @@ import { useApp } from '../context/AppContext';
 export default function LandingPage() {
   const { events, categories, orgs, activeServer } = useApp();
 
-  const publishedEvents = events.filter((e) => e.status === 'published');
-  const featuredEvents = publishedEvents.slice(0, 3);
   const approvedOrgs = orgs.filter((o) => o.status === 'approved');
+  const approvedOrgIds = new Set(approvedOrgs.map((o) => o.id));
+  const publishedEvents = events.filter(
+    (e) => e.status === 'published' && approvedOrgIds.has(e.org_id)
+  );
+  const featuredEvents = publishedEvents.slice(0, 3);
 
   const getCategory = (id) => categories.find((c) => c.id === id);
   const getOrg = (id) => orgs.find((o) => o.id === id);

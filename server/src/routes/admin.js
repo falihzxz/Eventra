@@ -116,4 +116,21 @@ router.patch('/admin/users/:id', requireAuth, requireRole('admin'), async (req, 
   }
 });
 
+// Admin: DELETE /api/admin/users/:id
+router.delete('/admin/users/:id', requireAuth, requireRole('admin'), async (req, res, next) => {
+  try {
+    const targetId = Number(req.params.id);
+    if (targetId === req.user.id) {
+      return res.status(400).json({ error: 'Tidak dapat menghapus akun admin yang sedang digunakan.' });
+    }
+    const pool = await getPool();
+    await pool.request().input('id', sql.Int, targetId).query('DELETE FROM dbo.REGISTRATIONS WHERE user_id = @id');
+    await pool.request().input('id', sql.Int, targetId).query('DELETE FROM dbo.ORG_MEMBERS WHERE user_id = @id');
+    await pool.request().input('id', sql.Int, targetId).query('DELETE FROM dbo.USERS WHERE id = @id');
+    return res.json({ ok: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 export default router;

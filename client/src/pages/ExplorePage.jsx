@@ -15,7 +15,10 @@ export default function ExplorePage() {
   const [availability, setAvailability] = useState('all');
 
   const approvedOrgs = orgs.filter((o) => o.status === 'approved');
-  const publishedEvents = events.filter((e) => e.status === 'published');
+  const approvedOrgIds = new Set(approvedOrgs.map((o) => o.id));
+  const publishedEvents = events.filter(
+    (e) => e.status === 'published' && approvedOrgIds.has(e.org_id)
+  );
 
   const filtered = useMemo(() => {
     return publishedEvents.filter((event) => {

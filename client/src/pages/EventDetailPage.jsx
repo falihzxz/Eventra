@@ -231,7 +231,18 @@ export default function EventDetailPage() {
               )}
 
               {/* Primary CTA */}
-              {existingTicket ? (
+              {currentUser && currentUser.role !== 'student' ? (
+                <div className="space-y-3">
+                  <div className="rounded-[16px] border border-pearl bg-concrete/60 p-4 text-[14px] text-slate">
+                    Pendaftaran e-tiket khusus untuk akun <strong className="text-plum">Mahasiswa</strong>.
+                  </div>
+                  {currentUser.role === 'organizer' && currentUser.org_id === event.org_id && (
+                    <GhostButton to="/dashboard" className="w-full py-2.5">
+                      Kelola di Dashboard Organizer
+                    </GhostButton>
+                  )}
+                </div>
+              ) : existingTicket ? (
                 <div className="space-y-3">
                   <div className="rounded-[16px] border border-cyan bg-white p-4">
                     <p className="text-[13px] text-slate">Status pendaftaranmu</p>
