@@ -33,6 +33,23 @@ export default function Navbar() {
     else navigate('/me/tickets');
   };
 
+  const navItems = [
+    { to: '/events', label: 'Explore', mobileLabel: 'Explore Event' },
+    { to: '/orgs/ukm-cloud-dev', label: 'UKM', mobileLabel: 'Profil UKM' },
+    ...(currentUser && currentUser.role !== 'admin'
+      ? [{ to: '/me/tickets', label: 'Tiket Saya', mobileLabel: 'Tiket Saya' }]
+      : []),
+    ...(currentUser?.role === 'organizer'
+      ? [{ to: '/dashboard', label: 'Organizer', mobileLabel: 'Dashboard Organizer' }]
+      : []),
+    ...(currentUser?.role === 'admin'
+      ? [
+          { to: '/admin', label: 'Admin', mobileLabel: 'Admin Panel' },
+          { to: '/status', label: 'Status', mobileLabel: 'Status Server' },
+        ]
+      : []),
+  ];
+
   return (
     <header className="sticky top-3 sm:top-5 z-40 px-3 sm:px-6 pointer-events-none">
       <div className="mx-auto max-w-page pointer-events-auto">
@@ -44,24 +61,11 @@ export default function Navbar() {
 
           {/* Desktop Links */}
           <div className="hidden lg:flex items-center gap-1">
-            <NavLink to="/events" className={navLinkClass}>
-              Explore
-            </NavLink>
-            <NavLink to="/orgs/ukm-cloud-dev" className={navLinkClass}>
-              UKM
-            </NavLink>
-            <NavLink to="/me/tickets" className={navLinkClass}>
-              Tiket Saya
-            </NavLink>
-            <NavLink to="/dashboard" className={navLinkClass}>
-              Organizer
-            </NavLink>
-            <NavLink to="/admin" className={navLinkClass}>
-              Admin
-            </NavLink>
-            <NavLink to="/status" className={navLinkClass}>
-              Status
-            </NavLink>
+            {navItems.map((item) => (
+              <NavLink key={item.to} to={item.to} className={navLinkClass}>
+                {item.label}
+              </NavLink>
+            ))}
           </div>
 
           {/* Desktop Actions */}
@@ -140,6 +144,8 @@ export default function Navbar() {
 
                 {currentUser.role === 'organizer' ? (
                   <PrimaryButton to="/dashboard/events/new">Buat Event</PrimaryButton>
+                ) : currentUser.role === 'admin' ? (
+                  <PrimaryButton to="/admin">Admin Panel</PrimaryButton>
                 ) : (
                   <PrimaryButton to="/events">Daftar Event</PrimaryButton>
                 )}
@@ -176,14 +182,7 @@ export default function Navbar() {
         {mobileOpen && (
           <div className="lg:hidden mt-2 rounded-[28px] border border-pearl bg-white p-4 space-y-3">
             <div className="flex flex-col gap-1">
-              {[
-                { to: '/events', label: 'Explore Event' },
-                { to: '/orgs/ukm-cloud-dev', label: 'Profil UKM' },
-                { to: '/me/tickets', label: 'Tiket Saya' },
-                { to: '/dashboard', label: 'Dashboard Organizer' },
-                { to: '/admin', label: 'Admin Panel' },
-                { to: '/status', label: 'Status Server' },
-              ].map((item) => (
+              {navItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -196,7 +195,7 @@ export default function Navbar() {
                     }`
                   }
                 >
-                  {item.label}
+                  {item.mobileLabel}
                 </NavLink>
               ))}
             </div>

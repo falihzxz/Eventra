@@ -5,7 +5,7 @@ import { LogoLockup } from './ui';
 import { useApp } from '../context/AppContext';
 
 export default function Footer() {
-  const { activeServer, rotateServer } = useApp();
+  const { currentUser, activeServer, rotateServer } = useApp();
 
   return (
     <footer className="mt-20 border-t border-pearl bg-white">
@@ -26,15 +26,21 @@ export default function Footer() {
             <Link to="/orgs/ukm-cloud-dev" className="hover:text-plum transition-colors">
               Profil UKM
             </Link>
-            <Link to="/me/tickets" className="hover:text-plum transition-colors">
-              Tiket Saya
-            </Link>
-            <Link to="/dashboard" className="hover:text-plum transition-colors">
-              Organizer
-            </Link>
-            <Link to="/admin" className="hover:text-plum transition-colors">
-              Admin
-            </Link>
+            {currentUser && currentUser.role !== 'admin' && (
+              <Link to="/me/tickets" className="hover:text-plum transition-colors">
+                Tiket Saya
+              </Link>
+            )}
+            {currentUser?.role === 'organizer' && (
+              <Link to="/dashboard" className="hover:text-plum transition-colors">
+                Organizer
+              </Link>
+            )}
+            {currentUser?.role === 'admin' && (
+              <Link to="/admin" className="hover:text-plum transition-colors">
+                Admin
+              </Link>
+            )}
             <Link to="/status" className="hover:text-plum transition-colors">
               Status Server
             </Link>

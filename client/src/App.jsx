@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, useLocation, Navigate } from 'react-route
 import { AppProvider } from './context/AppContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import ProtectedRoute from './components/ProtectedRoute';
 
 import LandingPage from './pages/LandingPage';
 import ExplorePage from './pages/ExplorePage';
@@ -38,15 +39,64 @@ function AppLayout() {
           <Route path="/orgs/:slug" element={<OrgProfilePage />} />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
-          <Route path="/me/tickets" element={<MyTicketsPage />} />
+          <Route
+            path="/me/tickets"
+            element={
+              <ProtectedRoute>
+                <MyTicketsPage />
+              </ProtectedRoute>
+            }
+          />
 
-          <Route path="/dashboard" element={<OrganizerDashboardPage />} />
-          <Route path="/dashboard/events/new" element={<EventFormPage />} />
-          <Route path="/dashboard/events/:id/edit" element={<EventFormPage />} />
-          <Route path="/dashboard/events/:id/participants" element={<ParticipantsPage />} />
-          <Route path="/dashboard/events/:id/checkin" element={<CheckInPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['organizer', 'admin']}>
+                <OrganizerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/events/new"
+            element={
+              <ProtectedRoute allowedRoles={['organizer', 'admin']}>
+                <EventFormPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/events/:id/edit"
+            element={
+              <ProtectedRoute allowedRoles={['organizer', 'admin']}>
+                <EventFormPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/events/:id/participants"
+            element={
+              <ProtectedRoute allowedRoles={['organizer', 'admin']}>
+                <ParticipantsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/events/:id/checkin"
+            element={
+              <ProtectedRoute allowedRoles={['organizer', 'admin']}>
+                <CheckInPage />
+              </ProtectedRoute>
+            }
+          />
 
-          <Route path="/admin" element={<AdminPage />} />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminPage />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/status" element={<StatusPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
