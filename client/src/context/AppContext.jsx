@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   INITIAL_CATEGORIES,
   INITIAL_EVENTS,
@@ -42,10 +42,13 @@ export function AppProvider({ children }) {
   const [serverIndex, setServerIndex] = useState(0);
   const [instances, setInstances] = useState(SERVER_INSTANCES);
   const [liveServer, setLiveServer] = useState(null);
+  const syncInFlightRef = useRef(false);
 
   const activeServer = liveServer || instances[serverIndex] || instances[0];
 
   const syncLiveData = useCallback(async () => {
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
     try {
       const [catsRes, orgsRes, evRes] = await Promise.all([
         apiRequest('/api/categories'),
@@ -71,8 +74,20 @@ export function AppProvider({ children }) {
       }
     } catch {
       // Tetap di mode mock jika gagal
+    } finally {
+      syncInFlightRef.current = false;
     }
   }, []);
+
+  const refreshTickets = useCallback(async () => {
+    if (dataMode !== 'api') return;
+    try {
+      const ticketsRes = await apiRequest('/api/me/tickets');
+      setRegistrations(ticketsRes.tickets || []);
+    } catch {
+      // ignore transient errors during polling
+    }
+  }, [dataMode]);
 
   useEffect(() => {
     setServedByListener((hostname) => {
@@ -95,6 +110,27 @@ export function AppProvider({ children }) {
         setAuthLoading(false);
       });
   }, [syncLiveData]);
+
+  // Auto-sync global untuk seluruh halaman (Explore, Detail Event, UKM, Organizer, Admin)
+  useEffect(() => {
+    if (dataMode !== 'api') return undefined;
+
+    const triggerSync = () => {
+      if (document.visibilityState === 'visible') {
+        syncLiveData();
+      }
+    };
+
+    const intervalId = setInterval(triggerSync, 5000);
+    window.addEventListener('focus', triggerSync);
+    document.addEventListener('visibilitychange', triggerSync);
+
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener('focus', triggerSync);
+      document.removeEventListener('visibilitychange', triggerSync);
+    };
+  }, [dataMode, syncLiveData]);
 
   const rotateServer = async () => {
     if (dataMode === 'api') {
@@ -609,6 +645,7 @@ export function AppProvider({ children }) {
       fetchEventParticipants,
       fetchOrgStats,
       fetchAdminStats,
+      refreshTickets,
       registerForEvent,
       cancelRegistration,
       createEvent,

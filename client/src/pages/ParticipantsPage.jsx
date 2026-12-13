@@ -30,8 +30,16 @@ export default function ParticipantsPage() {
   }, [dataMode, event, fetchEventParticipants]);
 
   useEffect(() => {
-    loadParticipants();
-  }, [loadParticipants]);
+    if (dataMode !== 'api') return undefined;
+    const poll = () => {
+      if (document.visibilityState === 'visible') {
+        loadParticipants();
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 2000);
+    return () => clearInterval(timer);
+  }, [dataMode, loadParticipants]);
 
   const eventRegs = useMemo(() => {
     if (!event) return [];

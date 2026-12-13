@@ -33,10 +33,17 @@ export default function AdminPage() {
   const [adminStats, setAdminStats] = useState(null);
 
   useEffect(() => {
-    if (dataMode !== 'api') return;
-    fetchAdminStats()
-      .then((data) => setAdminStats(data))
-      .catch(() => {});
+    if (dataMode !== 'api') return undefined;
+    const poll = () => {
+      if (document.visibilityState === 'visible') {
+        fetchAdminStats()
+          .then((data) => setAdminStats(data))
+          .catch(() => {});
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 5000);
+    return () => clearInterval(timer);
   }, [dataMode, fetchAdminStats]);
 
   const totalTickets = adminStats?.summary?.total_registrations ?? registrations.length;

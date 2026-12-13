@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { X, Calendar, MapPin, Ticket } from 'lucide-react';
 import { AdoraCard, PrimaryButton, SquiggleWord, TagBadge, formatDateTime } from '../components/ui';
@@ -6,9 +6,22 @@ import TicketCard from '../components/TicketCard';
 import { useApp } from '../context/AppContext';
 
 export default function MyTicketsPage() {
-  const { currentUser, registrations, events, orgs, cancelRegistration } = useApp();
+  const { dataMode, currentUser, registrations, events, orgs, cancelRegistration, refreshTickets } =
+    useApp();
   const [tab, setTab] = useState('upcoming');
   const [activeModal, setActiveModal] = useState(null);
+
+  useEffect(() => {
+    if (dataMode !== 'api' || !currentUser) return undefined;
+    const poll = () => {
+      if (document.visibilityState === 'visible') {
+        refreshTickets();
+      }
+    };
+    poll();
+    const id = setInterval(poll, 2000);
+    return () => clearInterval(id);
+  }, [dataMode, currentUser, refreshTickets]);
 
   const userTickets = useMemo(() => {
     if (!currentUser) return [];

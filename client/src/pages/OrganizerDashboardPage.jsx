@@ -47,10 +47,17 @@ export default function OrganizerDashboardPage() {
   const [orgStats, setOrgStats] = useState(null);
 
   useEffect(() => {
-    if (dataMode !== 'api') return;
-    fetchOrgStats()
-      .then((data) => setOrgStats(data))
-      .catch(() => {});
+    if (dataMode !== 'api') return undefined;
+    const poll = () => {
+      if (document.visibilityState === 'visible') {
+        fetchOrgStats()
+          .then((data) => setOrgStats(data))
+          .catch(() => {});
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 5000);
+    return () => clearInterval(timer);
   }, [dataMode, fetchOrgStats]);
 
   const activeOrgId = currentUser?.org_id || 1;
