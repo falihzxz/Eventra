@@ -4,16 +4,26 @@ import { Link } from 'react-router-dom';
 /**
  * Adora Logo Lockup — spiral violet #592eff + Plus Jakarta Sans 600 20px #21164c
  */
-export function LogoLockup({ compact = false }) {
+export function LogoLockup({ compact = false, active = false }) {
   return (
-    <Link to="/" className="inline-flex items-center gap-2.5 group shrink-0">
+    <Link
+      to="/"
+      aria-current={active ? 'page' : undefined}
+      className={`inline-flex items-center gap-2.5 group shrink-0 rounded-pill px-3 py-1.5 transition-all ${
+        active
+          ? 'border border-violet bg-violet/5'
+          : 'border border-transparent hover:bg-concrete/70'
+      }`}
+    >
       <svg
         width="26"
         height="26"
         viewBox="0 0 32 32"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="shrink-0"
+        className={`shrink-0 transition-transform duration-300 ${
+          active ? 'rotate-12 scale-105' : 'group-hover:rotate-12'
+        }`}
         aria-hidden="true"
       >
         <path
@@ -24,7 +34,11 @@ export function LogoLockup({ compact = false }) {
         />
       </svg>
       {!compact && (
-        <span className="font-sans font-semibold text-[20px] leading-none tracking-tight2 text-plum">
+        <span
+          className={`font-sans font-semibold text-[20px] leading-none tracking-tight2 transition-colors ${
+            active ? 'text-violet' : 'text-plum'
+          }`}
+        >
           Eventra
         </span>
       )}

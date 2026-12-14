@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ChevronDown, LogOut, User } from 'lucide-react';
 import { LogoLockup, PrimaryButton, GhostButton } from './ui';
 import { useApp } from '../context/AppContext';
@@ -9,12 +9,13 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const isHome = location.pathname === '/';
 
   const navLinkClass = ({ isActive }) =>
-    `px-3 py-1.5 rounded-pill text-[15px] font-medium tracking-tight2 transition-colors ${
-      isActive
-        ? 'border border-violet text-plum bg-white'
-        : 'border border-transparent text-charcoal hover:text-plum'
+    `px-3 py-1.5 rounded-pill text-[15px] font-medium tracking-tight2 transition-colors ${isActive
+      ? 'border border-violet text-plum bg-white'
+      : 'border border-transparent text-charcoal hover:text-plum'
     }`;
 
   const handleLogout = async () => {
@@ -35,21 +36,21 @@ export default function Navbar() {
   const navItems =
     currentUser?.role === 'organizer'
       ? [
-          { to: '/dashboard', label: 'Dashboard', mobileLabel: 'Dashboard Organizer' },
-          { to: myOrgPath, label: 'Profil UKM Saya', mobileLabel: 'Profil UKM Saya' },
-        ]
+        { to: '/dashboard', label: 'Dashboard', mobileLabel: 'Dashboard Organizer' },
+        { to: myOrgPath, label: 'Profil UKM Saya', mobileLabel: 'Profil UKM Saya' },
+      ]
       : currentUser?.role === 'admin'
         ? [
-            { to: '/admin', label: 'Admin Panel', mobileLabel: 'Admin Panel' },
-            { to: '/status', label: 'Status Server', mobileLabel: 'Status Server' },
-          ]
+          { to: '/admin', label: 'Admin Panel', mobileLabel: 'Admin Panel' },
+          { to: '/status', label: 'Status Server', mobileLabel: 'Status Server' },
+        ]
         : [
-            { to: '/events', label: 'Explore', mobileLabel: 'Explore Event' },
-            { to: '/orgs/ukm-cloud-dev', label: 'UKM', mobileLabel: 'Profil UKM' },
-            ...(currentUser?.role === 'student'
-              ? [{ to: '/me/tickets', label: 'Tiket Saya', mobileLabel: 'Tiket Saya' }]
-              : []),
-          ];
+          { to: '/events', label: 'Explore', mobileLabel: 'Explore Event' },
+          { to: '/orgs/ukm-cloud-dev', label: 'UKM', mobileLabel: 'Profil UKM' },
+          ...(currentUser?.role === 'student'
+            ? [{ to: '/me/tickets', label: 'Tiket Saya', mobileLabel: 'Tiket Saya' }]
+            : []),
+        ];
 
   return (
     <header className="sticky top-3 sm:top-5 z-40 px-3 sm:px-6 pointer-events-none">
@@ -58,7 +59,7 @@ export default function Navbar() {
           aria-label="Navigasi utama"
           className="flex items-center justify-between gap-2 rounded-[40px] border border-pearl bg-white px-4 sm:px-6 py-2.5 sm:py-3"
         >
-          <LogoLockup />
+          <LogoLockup active={isHome} />
 
           {/* Desktop Links */}
           <div className="hidden lg:flex items-center gap-1">
@@ -154,10 +155,9 @@ export default function Navbar() {
                   to={item.to}
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
-                    `px-4 py-2.5 rounded-[12px] text-[15px] font-medium ${
-                      isActive
-                        ? 'border border-violet text-plum bg-white'
-                        : 'text-charcoal hover:bg-concrete'
+                    `px-4 py-2.5 rounded-[12px] text-[15px] font-medium ${isActive
+                      ? 'border border-violet text-plum bg-white'
+                      : 'text-charcoal hover:bg-concrete'
                     }`
                   }
                 >

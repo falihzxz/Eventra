@@ -109,8 +109,8 @@ export default function LandingPage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <QrCode className="h-5 w-5 shrink-0 stroke-[1.5] text-charcoal" />
                       <p className="text-[14px] text-charcoal truncate">
-                        Scan QR selesai · <strong className="font-semibold">Nadia Putri</strong>{' '}
-                        (2301841021)
+                        Contoh scan QR · <strong className="font-semibold">Contoh Peserta</strong>{' '}
+                        (Mahasiswa)
                       </p>
                     </div>
                     <TagBadge tone="lime">Checked-in</TagBadge>
@@ -120,22 +120,22 @@ export default function LandingPage() {
                 {/* Live E-Ticket Preview */}
                 <div className="lg:col-span-5 rounded-[28px] border border-pearl bg-white p-5 flex flex-col justify-between">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-medium text-slate">E-Tiket Resmi</span>
+                    <span className="text-[13px] font-medium text-slate">Preview E-Tiket</span>
                     <span className="font-mono text-[12px] font-semibold text-plum">
-                      EVT-101-A9K2
+                      EVT-DEMO-QR01
                     </span>
                   </div>
                   <div className="my-4 flex flex-col items-center justify-center">
                     <div className="rounded-[20px] border border-pearl p-3.5 bg-white">
                       <QRCodeSVG
-                        value="EVT-101-A9K2"
+                        value="EVT-DEMO-QR01"
                         size={132}
                         fgColor="#21164c"
                         bgColor="#ffffff"
                       />
                     </div>
-                    <p className="mt-3 text-[14px] font-semibold text-plum">Nadia Putri</p>
-                    <p className="text-[13px] text-slate">Lab Komputasi Gedung C · 09:00 WIB</p>
+                    <p className="mt-3 text-[14px] font-semibold text-plum">Contoh Peserta</p>
+                    <p className="text-[13px] text-slate">Ilustrasi e-tiket QR · Gedung C</p>
                   </div>
                   <div className="pt-3 border-t border-dashed border-pearl flex items-center justify-between text-[13px] text-slate">
                     <span>UKM Cloud & Dev</span>
