@@ -5,7 +5,7 @@ import { LogoLockup } from './ui';
 import { useApp } from '../context/AppContext';
 
 export default function Footer() {
-  const { currentUser, orgs, activeServer, rotateServer } = useApp();
+  const { dataMode, currentUser, orgs, activeServer, rotateServer } = useApp();
   const myOrg =
     currentUser?.role === 'organizer'
       ? orgs.find((o) => o.id === currentUser.org_id) || orgs[0]
@@ -83,11 +83,15 @@ export default function Footer() {
             <button
               type="button"
               onClick={rotateServer}
-              title="Simulasi refresh Load Balancer (web-1 ↔ web-2)"
+              title={
+                dataMode === 'api'
+                  ? 'Kirim request baru ke ALB untuk cek server (web-1 ↔ web-2)'
+                  : 'Simulasi refresh Load Balancer (web-1 ↔ web-2)'
+              }
               className="inline-flex items-center gap-1.5 rounded-pill border border-pearl bg-white px-3 py-1.5 text-[13px] font-medium text-slate hover:border-charcoal hover:text-charcoal transition-colors"
             >
               <RefreshCw className="h-3.5 w-3.5 stroke-[1.5]" />
-              <span>Simulasi LB</span>
+              <span>{dataMode === 'api' ? 'Refresh LB' : 'Simulasi LB'}</span>
             </button>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Server,
   Database,
@@ -13,15 +13,43 @@ import { AdoraCard, GhostButton, PrimaryButton, SquiggleWord, TagBadge } from '.
 import { useApp } from '../context/AppContext';
 
 function formatUptime(sec) {
-  const hrs = Math.floor(sec / 3600);
-  const mins = Math.floor((sec % 3600) / 60);
-  return `${hrs}j ${mins}m`;
+  const safe = Number(sec) || 0;
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  if (hrs > 0) return `${hrs}j ${mins}m`;
+  if (mins > 0) return `${mins}m ${secs}d`;
+  return `${secs}d`;
 }
 
 export default function StatusPage() {
-  const { activeServer, instances, rotateServer, toggleServerHealth } = useApp();
+  const { dataMode, activeServer, instances, observedNodes, rotateServer, toggleServerHealth } =
+    useApp();
+  const [autoRefresh, setAutoRefresh] = useState(false);
 
-  const healthyCount = instances.filter((i) => i.status === 'healthy').length;
+  const isLive = dataMode === 'api';
+
+  // Opsional: auto-refresh live /api/status tiap 3 detik HANYA jika user mengaktifkan toggle Auto-refresh
+  useEffect(() => {
+    if (!isLive || !autoRefresh) return undefined;
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        rotateServer();
+      }
+    }, 3000);
+    return () => clearInterval(id);
+  }, [isLive, autoRefresh, rotateServer]);
+
+  const liveNodeList = Object.values(observedNodes).sort((a, b) =>
+    a.hostname.localeCompare(b.hostname)
+  );
+  const displayNodes = isLive
+    ? liveNodeList.length > 0
+      ? liveNodeList
+      : [activeServer]
+    : instances;
+
+  const healthyCount = displayNodes.filter((i) => i.status === 'healthy').length;
 
   return (
     <div className="px-4 sm:px-6 pt-8 sm:pt-12 pb-10">
@@ -29,8 +57,8 @@ export default function StatusPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <TagBadge tone={healthyCount > 0 ? 'lime' : 'danger'}>
-              GET /api/status · Simulasi AWS ALB
+            <TagBadge tone={activeServer.dbStatus === 'connected' ? 'lime' : 'danger'}>
+              {isLive ? 'GET /api/status · Live AWS ALB' : 'GET /api/status · Simulasi AWS ALB'}
             </TagBadge>
             <h1 className="mt-3 font-display text-[34px] sm:text-[46px] font-bold leading-[1.1] text-plum">
               Status <SquiggleWord color="#dfff9d">Server</SquiggleWord> & Load Balancer
@@ -41,10 +69,21 @@ export default function StatusPage() {
             </p>
           </div>
 
-          <PrimaryButton onClick={rotateServer} className="self-start sm:self-auto">
-            <RefreshCw className="h-4 w-4 stroke-[1.5]" />
-            <span>Refresh Request (ALB)</span>
-          </PrimaryButton>
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            {isLive && (
+              <GhostButton
+                onClick={() => setAutoRefresh((v) => !v)}
+                className={autoRefresh ? '!border-violet !text-plum' : ''}
+              >
+                <Activity className="h-4 w-4 stroke-[1.5]" />
+                <span>Auto-refresh: {autoRefresh ? 'ON' : 'OFF'}</span>
+              </GhostButton>
+            )}
+            <PrimaryButton onClick={rotateServer}>
+              <RefreshCw className="h-4 w-4 stroke-[1.5]" />
+              <span>Refresh Request (ALB)</span>
+            </PrimaryButton>
+          </div>
         </div>
 
         {/* Active Request Hero Frame */}
@@ -78,7 +117,11 @@ export default function StatusPage() {
                 Koneksi Database & Uptime
               </p>
               <div className="mt-2 flex items-center gap-2">
-                <TagBadge tone="lime">RDS Connected · {activeServer.dbLatencyMs}ms</TagBadge>
+                <TagBadge tone={activeServer.dbStatus === 'connected' ? 'lime' : 'danger'}>
+                  {activeServer.dbStatus === 'connected'
+                    ? `RDS Connected · ${activeServer.dbLatencyMs ?? '-'}ms`
+                    : 'RDS Disconnected'}
+                </TagBadge>
               </div>
               <p className="mt-2 text-[14px] text-slate">
                 Uptime: <strong className="text-charcoal">{formatUptime(activeServer.uptimeSeconds)}</strong>
@@ -91,15 +134,19 @@ export default function StatusPage() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-[26px] font-bold text-plum">
-              Target Group EC2 ({healthyCount}/{instances.length} Healthy)
+              {isLive
+                ? `Server Terdeteksi dari ALB (${healthyCount} Aktif)`
+                : `Target Group EC2 (${healthyCount}/${displayNodes.length} Healthy)`}
             </h2>
             <p className="text-[14px] text-slate">
-              Klik "Simulasi Stop EC2" untuk melihat perilaku failover ALB.
+              {isLive
+                ? 'Klik "Refresh Request (ALB)" beberapa kali untuk mendeteksi semua instance yang aktif.'
+                : 'Klik "Simulasi Stop EC2" untuk melihat perilaku failover ALB.'}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {instances.map((inst) => {
+            {displayNodes.map((inst) => {
               const isHealthy = inst.status === 'healthy';
               const isCurrent = inst.hostname === activeServer.hostname;
               return (
@@ -132,15 +179,17 @@ export default function StatusPage() {
                       <p className="mt-0.5 font-mono text-[13px] font-medium text-plum">{inst.az}</p>
                     </div>
                     <div className="rounded-[16px] bg-concrete p-3.5">
-                      <p className="text-[12px] text-slate">Health Endpoint</p>
+                      <p className="text-[12px] text-slate">Private IP</p>
                       <p className="mt-0.5 font-mono text-[13px] font-medium text-plum">
-                        /api/health (200)
+                        {inst.privateIp}
                       </p>
                     </div>
                     <div className="rounded-[16px] bg-concrete p-3.5">
-                      <p className="text-[12px] text-slate">Request Dilayani</p>
+                      <p className="text-[12px] text-slate">
+                        {isLive ? 'Request Terpantau' : 'Request Dilayani'}
+                      </p>
                       <p className="mt-0.5 font-mono text-[13px] font-medium text-plum">
-                        {inst.requestsHandled.toLocaleString('id-ID')}
+                        {(inst.requestsHandled || 1).toLocaleString('id-ID')}
                       </p>
                     </div>
                   </div>
@@ -155,14 +204,16 @@ export default function StatusPage() {
                       {isHealthy ? 'Menerima trafik dari ALB' : 'Dikeluarkan dari Target Group'}
                     </span>
 
-                    <GhostButton
-                      onClick={() => toggleServerHealth(inst.hostname)}
-                      disabled={isHealthy && healthyCount <= 1}
-                      className="!px-3.5 !py-2 !text-[13px]"
-                    >
-                      <Power className="h-3.5 w-3.5 stroke-[1.5]" />
-                      <span>{isHealthy ? 'Simulasi Stop EC2' : 'Nyalakan EC2'}</span>
-                    </GhostButton>
+                    {!isLive && (
+                      <GhostButton
+                        onClick={() => toggleServerHealth(inst.hostname)}
+                        disabled={isHealthy && healthyCount <= 1}
+                        className="!px-3.5 !py-2 !text-[13px]"
+                      >
+                        <Power className="h-3.5 w-3.5 stroke-[1.5]" />
+                        <span>{isHealthy ? 'Simulasi Stop EC2' : 'Nyalakan EC2'}</span>
+                      </GhostButton>
+                    )}
                   </div>
                 </AdoraCard>
               );
@@ -179,10 +230,12 @@ export default function StatusPage() {
                 <h3 className="font-display text-[20px] font-bold text-plum">
                   Amazon RDS for SQL Server
                 </h3>
-                <TagBadge tone="lime">Online</TagBadge>
+                <TagBadge tone={activeServer.dbStatus === 'connected' ? 'lime' : 'danger'}>
+                  {activeServer.dbStatus === 'connected' ? 'Online' : 'Offline'}
+                </TagBadge>
               </div>
               <p className="text-[14px] text-slate">
-                {activeServer.dbEngine} · Private Subnet · Anti-oversold dengan{' '}
+                {activeServer.dbEngine} · Anti-oversold dengan{' '}
                 <code className="font-mono text-charcoal">UPDLOCK, HOLDLOCK</code>.
               </p>
             </div>
@@ -192,11 +245,13 @@ export default function StatusPage() {
             <HardDrive className="h-6 w-6 shrink-0 stroke-[1.5] text-charcoal mt-0.5" />
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display text-[20px] font-bold text-plum">Amazon S3 Storage</h3>
-                <TagBadge tone="cyan">Shared Assets</TagBadge>
+                <h3 className="font-display text-[20px] font-bold text-plum">Storage Poster</h3>
+                <TagBadge tone="cyan">
+                  {activeServer.s3Bucket === 'local-uploads-fallback' ? 'Local / Ready S3' : 'Amazon S3'}
+                </TagBadge>
               </div>
               <p className="text-[14px] text-slate">
-                Bucket <code className="font-mono text-charcoal">{activeServer.s3Bucket}</code> ·
+                Target: <code className="font-mono text-charcoal">{activeServer.s3Bucket}</code> ·
                 Poster event dibaca konsisten oleh web-1 dan web-2.
               </p>
             </div>
@@ -208,17 +263,19 @@ export default function StatusPage() {
           <div className="flex items-center gap-2">
             <Activity className="h-5 w-5 stroke-[1.5] text-charcoal" />
             <h2 className="font-display text-[20px] font-bold text-plum">
-              Contoh Payload <span className="font-mono text-[16px]">GET /api/health</span>
+              Payload Aktual <span className="font-mono text-[16px]">GET /api/status</span>
             </h2>
           </div>
           <pre className="overflow-x-auto rounded-[20px] bg-concrete p-4 font-mono text-[13px] text-charcoal">
 {JSON.stringify(
   {
-    status: 'ok',
+    status: activeServer.dbStatus === 'connected' ? 'ok' : 'degraded',
     instance: activeServer.hostname,
     instanceId: activeServer.instanceId,
     az: activeServer.az,
+    privateIp: activeServer.privateIp,
     db: activeServer.dbStatus,
+    dbLatencyMs: activeServer.dbLatencyMs,
     uptimeSeconds: activeServer.uptimeSeconds,
   },
   null,

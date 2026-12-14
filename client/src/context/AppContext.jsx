@@ -42,9 +42,26 @@ export function AppProvider({ children }) {
   const [serverIndex, setServerIndex] = useState(0);
   const [instances, setInstances] = useState(SERVER_INSTANCES);
   const [liveServer, setLiveServer] = useState(null);
+  const [observedNodes, setObservedNodes] = useState({});
   const syncInFlightRef = useRef(false);
 
   const activeServer = liveServer || instances[serverIndex] || instances[0];
+
+  const recordLiveStatus = useCallback((status) => {
+    if (!status?.hostname) return;
+    setLiveServer(status);
+    setObservedNodes((prev) => {
+      const existing = prev[status.hostname];
+      return {
+        ...prev,
+        [status.hostname]: {
+          ...status,
+          requestsHandled: (existing?.requestsHandled || 0) + 1,
+          lastSeenAt: new Date().toISOString(),
+        },
+      };
+    });
+  }, []);
 
   const syncLiveData = useCallback(async () => {
     if (syncInFlightRef.current) return;
@@ -91,14 +108,25 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     setServedByListener((hostname) => {
-      setLiveServer((prev) => (prev ? { ...prev, hostname } : prev));
+      setObservedNodes((prev) => {
+        const existing = prev[hostname];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          [hostname]: {
+            ...existing,
+            requestsHandled: (existing.requestsHandled || 0) + 1,
+            lastSeenAt: new Date().toISOString(),
+          },
+        };
+      });
     });
 
     // Cek apakah backend + RDS sudah terhubung
     apiRequest('/api/status')
       .then(async (status) => {
         if (status && status.dbStatus === 'connected') {
-          setLiveServer(status);
+          recordLiveStatus(status);
           setDataMode('api');
           await syncLiveData();
         }
@@ -109,7 +137,7 @@ export function AppProvider({ children }) {
       .finally(() => {
         setAuthLoading(false);
       });
-  }, [syncLiveData]);
+  }, [syncLiveData, recordLiveStatus]);
 
   // Auto-sync global untuk seluruh halaman (Explore, Detail Event, UKM, Organizer, Admin)
   useEffect(() => {
@@ -136,7 +164,7 @@ export function AppProvider({ children }) {
     if (dataMode === 'api') {
       try {
         const status = await apiRequest('/api/status');
-        setLiveServer(status);
+        recordLiveStatus(status);
       } catch {
         // ignore
       }
@@ -645,6 +673,7 @@ export function AppProvider({ children }) {
       authLoading,
       activeServer,
       instances,
+      observedNodes,
       rotateServer,
       toggleServerHealth,
       login,
@@ -681,6 +710,7 @@ export function AppProvider({ children }) {
       authLoading,
       activeServer,
       instances,
+      observedNodes,
     ]
   );
 
